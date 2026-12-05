@@ -15,6 +15,11 @@ Run the synthetic regression tests with `node --test tests/smoke.cjs` (Node.js 2
 ## Layout
 Mobile uses a single column with a sticky sort/filter bar and a bottom-sheet filter dialog. Desktop (900px+) shows a poster grid on search and a two-column title view: a sticky sidebar (title, save, episodes, refresh) beside the release list. Seed counts carry a colour dot (20+ green, 3+ amber, under 3 red).
 
+## Links, best match and defaults
+- Titles and searches have shareable URLs (`#/s/all/dune`, `#/t/series/tt0903747/1/2`), and the browser or Android Back button returns from a title to its search. A shared search link includes its search text. If a linked episode is not listed, choose an episode before torrents are requested.
+- **Best match** ranks releases by quality, seeders, source tags (BluRay, WEB-DL, REMUX, HEVC, HDR, DV) and size, and buries CAM/TS rips. Detected tags show on each release.
+- **Filters → Save as my default** stores filters and sort on this device so every new title opens with them. **Forget default** clears them; **Reset** still clears everything for the current title.
+
 ## Release workspace
 Select a compact title row to focus on its releases, or **Change title** to return to the previous search. On TV titles, **Previous episode** and **Next episode** span available seasons without resetting sort or applied filters.
 

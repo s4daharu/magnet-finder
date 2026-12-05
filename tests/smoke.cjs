@@ -24,7 +24,7 @@ function fixture(fetch, initialStorage = {}) {
     if (!nodes.has(id)) nodes.set(id, makeNode());
     return nodes.get(id);
   };
-  const app = runInNewContext(script + '\n({searchMedia, readMedia, readEpisodes, parseStreams, providerArray, filterReleases, episodeIndex, normalizeQuery, normalizeSaved, defaultFilters, selectMedia, loadStreams, parseRelease, readSaved})', {
+  const app = runInNewContext(script + '\n({searchMedia, readMedia, readEpisodes, parseStreams, providerArray, filterReleases, episodeIndex, normalizeQuery, normalizeSaved, defaultFilters, selectMedia, loadStreams, parseRelease, readSaved, normalizePrefs, parseRoute})', {
     document: {getElementById: get, createElement: makeNode, documentElement:{dataset:{}}},
     localStorage:{getItem:k=>storage.get(k) ?? null,setItem:(k,v)=>storage.set(k,v)},
     matchMedia:()=>({matches:true}), fetch, setTimeout, clearTimeout, AbortController, URL, URLSearchParams,
@@ -228,4 +228,42 @@ test('every referenced DOM ID exists and all HTML IDs are unique',()=>{
   const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
   assert.equal(new Set(ids).size,ids.length);
   for (const match of script.matchAll(/\$\('([^']+)'\)/g)) assert.equal(ids.includes(match[1]),true);
+});
+test('best match ranks quality, seeds and tags, and buries cam releases',()=>{
+  const {app}=fixture();
+  const mk=title=>app.parseRelease({infoHash:'ab'.repeat(20),title});
+  const rows=[mk('Cam 1080p HDCAM seeders: 900'),mk('Plain 720p seeders: 500'),mk('Good 1080p WEB-DL x265 seeders: 200')];
+  assert.deepEqual(plain(rows.map(r=>r.tags)),[['CAM/TS'],[],['WEB-DL','HEVC']]);
+  assert.deepEqual(plain(app.filterReleases(rows,app.defaultFilters(),'best')).map(r=>r.name),['Good 1080p WEB-DL x265 seeders: 200','Plain 720p seeders: 500','Cam 1080p HDCAM seeders: 900']);
+});
+test('saved defaults are validated field by field',()=>{
+  const {app}=fixture();
+  assert.deepEqual(plain(app.normalizePrefs({filters:{quality:'1080p',maxGb:3,minSeeds:5,text:' HEVC '},sort:'best'})),{filters:{quality:'1080p',maxGb:3,minSeeds:5,text:'HEVC'},sort:'best'});
+  assert.deepEqual(plain(app.normalizePrefs({filters:{quality:'8k',maxGb:-1,minSeeds:1.5,text:7},sort:'x'})),{filters:plain(app.defaultFilters()),sort:'provider'});
+  assert.equal(app.normalizePrefs(null).sort,'provider');
+});
+
+test('deep links accept exact title and episode identities only',()=>{
+  const {app}=fixture();
+  assert.deepEqual(plain(app.parseRoute('#/s/all/a%2Fb')), {kind:'s',type:'all',value:'a/b',want:null});
+  assert.deepEqual(plain(app.parseRoute('#/t/series/tt1234567/0/2')), {
+    kind:'t',type:'series',value:'tt1234567',want:{season:0,episode:2},
+  });
+  for (const hash of ['#/t/all/tt1234567','#/t/movie/tt1234567/1/2',
+    '#/t/series/tt1234567/1/999999999999999999','#/t/movie/%FF','#/t/movie/tt0000000',
+    '#/s/all/test/1/2','#/s/all/'+'a'.repeat(201)]) {
+    assert.equal(app.parseRoute(hash), null, hash);
+  }
+});
+
+test('an unlisted deep-linked episode does not look up a different episode',async()=>{
+  const calls=[];
+  const {app,get}=fixture(async url=>{
+    calls.push(url);
+    return response({meta:{id:'tt1234567',type:'series',videos:[{season:1,episode:1}]}});
+  });
+  await app.selectMedia({id:'tt1234567',name:'Fixture',type:'series'},null,{season:8,episode:3});
+  assert.equal(calls.length,1);
+  assert.equal(get('episode').value,'');
+  assert.match(get('lookupStatus').textContent,/Episode not found/);
 });

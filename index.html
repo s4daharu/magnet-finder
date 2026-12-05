@@ -102,6 +102,8 @@ h2{font-size:1.2rem;letter-spacing:-.02em}
 .pill.seeds-hi::before{background:var(--good)}
 .pill.seeds-mid::before{background:var(--accent)}
 .pill.seeds-lo::before{background:var(--danger)}
+.default-row{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+.pill.warn{color:var(--danger);border-color:var(--danger);background:transparent}
 .release-details{color:var(--muted);font-size:.83rem;margin:4px 0}
 .release-details summary{cursor:pointer;padding:6px 0;min-height:32px}
 .actions{display:flex;gap:8px}
@@ -178,7 +180,7 @@ footer details p{max-width:58ch;margin:4px 0 10px}
     <div class="content">
       <p id="lookupStatus" class="status" role="status" hidden></p><button id="lookupRetry" type="button" hidden>Retry</button>
       <div id="resultsTools" hidden>
-        <div id="releaseToolbar" class="toolbar"><p id="torrentStatus" class="status" role="status"></p><label><span>Sort</span><select id="sort" aria-label="Sort releases"><option value="provider">Provider order</option><option value="seeds">Most seeders</option><option value="quality">Highest quality</option><option value="small">Smallest first</option><option value="large">Largest first</option></select></label><button id="openFilters" type="button" aria-haspopup="dialog">Filters</button></div>
+        <div id="releaseToolbar" class="toolbar"><p id="torrentStatus" class="status" role="status"></p><label><span>Sort</span><select id="sort" aria-label="Sort releases"><option value="provider">Provider order</option><option value="best">Best match</option><option value="seeds">Most seeders</option><option value="quality">Highest quality</option><option value="small">Smallest first</option><option value="large">Largest first</option></select></label><button id="openFilters" type="button" aria-haspopup="dialog">Filters</button></div>
         <div class="presets" role="group" aria-label="Quick presets (replace current filters and sort)"><button type="button" class="preset" id="presetHd" aria-pressed="false">1080p under 3 GB</button><button type="button" class="preset" id="preset4k" aria-pressed="false">4K</button><button type="button" class="preset" id="presetSmall" aria-pressed="false">Smallest first</button><button id="resetFilters" type="button" class="preset" aria-label="Reset filters and sort">Reset</button></div>
         <div id="filterChips" class="chips" aria-label="Active filters" hidden></div>
         <div id="torrentResults"></div><button id="showMore" type="button" hidden>Show more</button>
@@ -194,10 +196,11 @@ footer details p{max-width:58ch;margin:4px 0 10px}
       <label>Minimum seeders <input id="minSeeds" type="number" min="0" max="1000000000" step="1" inputmode="numeric" placeholder="No minimum" aria-describedby="limitHelp"></label>
       <label>Release name or tag <input id="releaseFilter" type="search" maxlength="100" placeholder="e.g. HEVC, Hindi, HDR"></label>
       <p id="limitHelp" class="sub">Size and seed limits exclude unknown values.</p>
+      <div class="default-row"><button id="saveDefaults" type="button" class="ghost">Save as my default</button><button id="clearDefaults" type="button" class="ghost" hidden>Forget default</button><span id="defaultsStatus" class="sub" role="status"></span></div>
       <div class="sheet-actions"><button id="clearDraft" type="button" class="ghost">Clear</button><button id="cancelFilters" type="button">Cancel</button><button type="submit" class="primary">Apply filters</button></div>
     </form>
   </dialog>
-  <footer><details><summary>About &amp; privacy</summary><p>Searches go to Cinemeta and title IDs to <a href="https://torrentio.strem.fun/configure" target="_blank" rel="noopener noreferrer">Torrentio</a>. Poster images come from external hosts. Saved titles and appearance stay on this device.</p><p>Size and seed counts are provider-reported. Release tags are not verified audio or video details. Use only for material you have permission to access and share.</p></details></footer>
+  <footer><details><summary>About &amp; privacy</summary><p>Searches go to Cinemeta and title IDs to <a href="https://torrentio.strem.fun/configure" target="_blank" rel="noopener noreferrer">Torrentio</a>. Poster images come from external hosts. Saved titles, appearance, and filter defaults stay on this device. A shared search link includes the search text.</p><p>Size and seed counts are provider-reported. Release tags are not verified audio or video details. Use only for material you have permission to access and share.</p></details></footer>
 </main>
 <script>
 'use strict';
@@ -227,7 +230,7 @@ function normalizeQuery(value) {
   } catch {}
   return query;
 }
-const storageKeys = {theme:'magnet-finder.theme.v1', saved:'magnet-finder.saved.v1'};
+const storageKeys = {theme:'magnet-finder.theme.v1', saved:'magnet-finder.saved.v1', defaults:'magnet-finder.defaults.v1'};
 function readLocal(key) {
   try { return localStorage.getItem(key); } catch { return null; }
 }
@@ -443,6 +446,8 @@ async function searchMedia(q, mediaType) {
       return;
     }
   }
+  lastSearch = {q, type: mediaType, complete:false};
+  setRoute('#/s/' + mediaType + '/' + encodeURIComponent(q));
   status('searchStatus', 'Searching…');
   const controller = new AbortController();
   searchRequest = controller;
@@ -461,6 +466,7 @@ async function searchMedia(q, mediaType) {
   const items = settled.flatMap(r => r.status === 'fulfilled' ? r.value : []);
   const errors = settled.filter(r => r.status === 'rejected');
   renderMedia(items);
+  lastSearch.complete = true;
   if (items.length) {
     status('searchStatus', (items.length === 1 ? '1 title found.' : items.length + ' titles found.') + (errors.length ? ' Some searches failed.' : ''));
   } else {
@@ -473,11 +479,12 @@ async function searchMedia(q, mediaType) {
     searchMedia(q, mediaType);
   });
 }
-async function selectMedia(item, origin = null) {
+async function selectMedia(item, origin = null, want = null) {
   cancelSearch();
   cancelDetail();
   const seq = detailSeq;
   selected = item;
+  setRoute(titleHash(item, want));
   updateSaveButton();
   status('saveStatus','');
   if (origin) titleOrigin = origin;
@@ -489,8 +496,8 @@ async function selectMedia(item, origin = null) {
   $('selectedTitle').textContent = item.name || item.id;
   $('selectedMeta').textContent = [item.year, item.type === 'series' ? 'TV show' : 'Movie', item.id].filter(Boolean).join(' · ');
   $('episodes').hidden = true;
-  filters = defaultFilters();
-  $('sort').value = 'provider';
+  filters = {...prefs.filters};
+  $('sort').value = prefs.sort;
   $('selectedTitle').focus({preventScroll:true});
   $('detail').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',block:'start'});
   clearResultDisplay();
@@ -514,7 +521,7 @@ async function selectMedia(item, origin = null) {
     videos = readEpisodes(data.meta?.videos);
     if (!videos.length) {
       lookupMessage('No episode metadata available.');
-      setRetry('lookupRetry', () => selectMedia(item), 'Retry episodes');
+      setRetry('lookupRetry', () => selectMedia(item, null, want), 'Retry episodes');
       return;
     }
     $('season').replaceChildren();
@@ -524,15 +531,18 @@ async function selectMedia(item, origin = null) {
     const firstRegular = videos.find(v => v.season > 0);
     if (firstRegular) $('season').value = String(firstRegular.season);
     $('episodes').hidden = false;
-    updateEpisodes();
+    const target = want && videos.find(v => v.season === want.season && v.episode === want.episode);
+    if (target) $('season').value = String(target.season);
+    updateEpisodes(target ? target.episode : null, !want || !!target);
+    if (want && !target) lookupMessage('Episode not found. Choose another episode.', true);
   } catch (e) {
     if (seq !== detailSeq) return;
     detailRequest = null;
     lookupMessage(errorText(e), true);
-    setRetry('lookupRetry', () => selectMedia(item), 'Retry episodes');
+    setRetry('lookupRetry', () => selectMedia(item, null, want), 'Retry episodes');
   }
 }
-$('changeTitle').onclick = () => {
+function showSearch() {
   cancelDetail();
   selected = null;
   $('detail').hidden = true;
@@ -540,6 +550,11 @@ $('changeTitle').onclick = () => {
   setRetry('lookupRetry', null);
   $('searchView').hidden = false;
   (titleOrigin?.isConnected ? titleOrigin : $('query')).focus();
+}
+$('changeTitle').onclick = () => {
+  if (hasNav && history.state?.mf) { history.back(); return; }
+  showSearch();
+  setRoute(lastSearch ? '#/s/' + lastSearch.type + '/' + encodeURIComponent(lastSearch.q) : '', true);
 };
 
 function readEpisodes(items) {
@@ -555,10 +570,16 @@ function readEpisodes(items) {
   }
   return [...episodes.values()].sort((a,b) => a.season-b.season || a.episode-b.episode);
 }
-function updateEpisodes(episode = null) {
+function updateEpisodes(episode = null, load = true) {
   $('episode').replaceChildren();
   for (const v of videos.filter(v => v.season === Number($('season').value))) {
     addOption($('episode'), v.episode, v.title ? v.episode + '. ' + v.title : 'Episode ' + v.episode);
+  }
+  if (!load) {
+    $('episode').value = '';
+    $('previousEpisode').disabled = true;
+    $('nextEpisode').disabled = true;
+    return;
   }
   if (episode != null) $('episode').value = String(episode);
   loadEpisode();
@@ -575,7 +596,10 @@ function loadEpisode() {
   const target = videos[index];
   $('previousEpisode').disabled = index <= 0;
   $('nextEpisode').disabled = index < 0 || index >= videos.length - 1;
-  if (selected && target) return loadStreams(selected.id + ':' + target.season + ':' + target.episode);
+  if (selected && target) {
+    setRoute(titleHash(selected, target), true);
+    return loadStreams(selected.id + ':' + target.season + ':' + target.episode);
+  }
 }
 function stepEpisode(delta, control) {
   const index = currentEpisodeIndex();
@@ -619,7 +643,7 @@ function parseRelease(stream) {
       if (!trackers.has(tracker)) { trackers.add(tracker); params.append('tr', tracker); }
     }
   }
-  return {hash, name, raw, quality, seeds, size: sizeBytes === null ? null : size[1] + ' ' + size[2], sizeBytes,
+  return {hash, name, raw, quality, tags: releaseTags(raw), seeds, size: sizeBytes === null ? null : size[1] + ' ' + size[2], sizeBytes,
     magnet: `magnet:?xt=urn:btih:${hash}&${params.toString().replace(/\+/g, '%20')}`,
     fileIdx: Number.isSafeInteger(stream.fileIdx) && stream.fileIdx >= 0 ? stream.fileIdx : null};
 }
@@ -631,6 +655,13 @@ function parseStreams(streams) {
     if (release && !unique.has(release.hash)) unique.set(release.hash, release);
   }
   return [...unique.values()];
+}
+const hasNav = typeof location !== 'undefined' && typeof history !== 'undefined';
+let routing = false, lastSearch = null;
+const titleHash = (item, ep) => '#/t/' + item.type + '/' + item.id + (ep ? '/' + ep.season + '/' + ep.episode : '');
+function setRoute(hash, replace = false) {
+  if (!hasNav || routing || location.hash === hash || (!hash && !location.hash)) return;
+  history[replace ? 'replaceState' : 'pushState'](replace ? history.state : {mf:1}, '', hash || location.pathname + location.search);
 }
 const pageSize = 25;
 let filteredReleases = [];
@@ -688,6 +719,7 @@ function releaseCard(r) {
     el('span', r.quality === 'Unknown' ? 'Quality unknown' : r.quality, 'pill'),
     el('span', r.seeds == null ? 'Seeds unknown' : r.seeds + (r.seeds === 1 ? ' seed' : ' seeds'), 'pill seeds-' + (r.seeds == null ? 'na' : r.seeds >= 20 ? 'hi' : r.seeds >= 3 ? 'mid' : 'lo')),
     el('span', r.size || 'Size unknown', 'pill'),
+    ...(r.tags || []).slice(0, 4).map(t => el('span', t, t === 'CAM/TS' ? 'pill warn' : 'pill')),
     name);
   if (r.raw && r.raw !== r.name) {
     const details = el('details', undefined, 'release-details');
@@ -750,12 +782,38 @@ function showNextPage(focusFirst = false) {
 
 const defaultFilters = () => ({quality:'all', maxGb:null, minSeeds:null, text:''});
 let filters = defaultFilters();
+function normalizePrefs(value) {
+  const f = isRecord(value) && isRecord(value.filters) ? value.filters : {}, d = defaultFilters();
+  const num = (v, min, max, int) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max && (!int || Number.isInteger(v)) ? v : null;
+  return {filters:{quality:['all','2160p','1080p','720p','480p','Unknown'].includes(f.quality) ? f.quality : d.quality,
+    maxGb:num(f.maxGb, 0.01, 100000), minSeeds:num(f.minSeeds, 0, 1e9, true), text:cleanText(f.text).slice(0, 100)},
+    sort:['provider','best','seeds','quality','small','large'].includes(value?.sort) ? value.sort : 'provider'};
+}
+function readPrefs() {
+  try { return normalizePrefs(JSON.parse(readLocal(storageKeys.defaults) || 'null')); } catch { return normalizePrefs(null); }
+}
+let prefs = readPrefs();
+function syncDefaultsUi(message = '', error = false) {
+  $('clearDefaults').hidden = JSON.stringify(prefs) === JSON.stringify(normalizePrefs(null));
+  status('defaultsStatus', message, error);
+}
 const presets = {
   presetHd: {...defaultFilters(), quality:'1080p', maxGb:3, sort:'provider'},
   preset4k: {...defaultFilters(), quality:'2160p', sort:'provider'},
   presetSmall: {...defaultFilters(), sort:'small'},
 };
 
+const TAGS = [['REMUX',/\bremux\b/i],['BluRay',/\b(?:blu-?ray|bdrip|brrip)\b/i],['WEB-DL',/\bweb[-. ]?(?:dl|rip)\b/i],
+  ['HDR',/\bhdr(?:10\+?)?\b/i],['DV',/\b(?:dolby[ .]?vision|dv)\b/i],['HEVC',/\b(?:hevc|x265|h\.?265)\b/i],
+  ['CAM/TS',/\b(?:hdcam|hd-?ts|telesync|telecine|cam-?rip|dvdscr|screener)\b/i]];
+const releaseTags = raw => TAGS.filter(([, re]) => re.test(raw)).map(([tag]) => tag);
+function bestScore(r) {
+  const tags = r.tags || [], bonus = {'BluRay':8,'WEB-DL':8,'REMUX':4,'HEVC':2,'HDR':2,'DV':1,'CAM/TS':-200};
+  return ({2160:40,1080:30,720:18,480:8}[parseInt(r.quality)] || 0) +
+    (r.seeds == null ? 0 : r.seeds === 0 ? -25 : Math.min(30, Math.log10(r.seeds + 1) * 12)) +
+    tags.reduce((sum, tag) => sum + (bonus[tag] || 0), 0) +
+    (r.sizeBytes == null ? -3 : r.sizeBytes > 40e9 ? -10 : 0);
+}
 function filterReleases(items, filter, order) {
   const max = filter.maxGb == null ? null : filter.maxGb * 1e9;
   const needle = filter.text.toLowerCase();
@@ -766,6 +824,7 @@ function filterReleases(items, filter, order) {
     r.raw.toLowerCase().includes(needle));
   const compare = (a,b,field,dir) =>
     a[field] == null ? (b[field] == null ? 0 : 1) : b[field] == null ? -1 : dir * (a[field] - b[field]);
+  if (order === 'best') visible.sort((a,b) => bestScore(b) - bestScore(a));
   if (order === 'seeds') visible.sort((a,b) => compare(a,b,'seeds',-1));
   if (order === 'quality') visible.sort((a,b) => (parseInt(b.quality) || 0) - (parseInt(a.quality) || 0));
   if (order === 'small' || order === 'large') visible.sort((a,b) => compare(a,b,'sizeBytes',order === 'small' ? 1 : -1));
@@ -817,21 +876,41 @@ function fillFilterFields(filter) {
 }
 $('openFilters').onclick = () => {
   fillFilterFields(filters);
+  syncDefaultsUi();
   $('filterDialog').showModal();
 };
 $('clearDraft').onclick = () => fillFilterFields(defaultFilters());
 $('cancelFilters').onclick = () => $('filterDialog').close();
-$('filterForm').addEventListener('submit', event => {
-  event.preventDefault();
+function readFilterFields() {
   const raw = $('maxSize').value;
   const maxGb = raw === '' ? null : Number(raw);
-  if (maxGb != null && (!Number.isFinite(maxGb) || maxGb < 0.01 || maxGb > 100000)) return;
+  if (maxGb != null && (!Number.isFinite(maxGb) || maxGb < 0.01 || maxGb > 100000)) return null;
   const minSeeds = $('minSeeds').value === '' ? null : Number($('minSeeds').value);
-  if (minSeeds != null && (!Number.isSafeInteger(minSeeds) || minSeeds < 0 || minSeeds > 1e9)) return;
-  filters = {quality:$('quality').value, maxGb, minSeeds, text:$('releaseFilter').value.trim()};
+  if (minSeeds != null && (!Number.isSafeInteger(minSeeds) || minSeeds < 0 || minSeeds > 1e9)) return null;
+  return {quality:$('quality').value, maxGb, minSeeds, text:$('releaseFilter').value.trim()};
+}
+$('filterForm').addEventListener('submit', event => {
+  event.preventDefault();
+  const next = readFilterFields();
+  if (!next) return;
+  filters = next;
   $('filterDialog').close();
   renderReleases();
 });
+$('saveDefaults').onclick = () => {
+  const next = readFilterFields();
+  if (!next) { $('filterForm').reportValidity?.(); return; }
+  prefs = {filters: next, sort: $('sort').value};
+  const ok = writeLocal(storageKeys.defaults, JSON.stringify(prefs));
+  filters = next;
+  renderReleases();
+  syncDefaultsUi(ok ? 'Saved. New titles open with these filters and sort.' : 'Applied for this session only; device storage is unavailable.', !ok);
+};
+$('clearDefaults').onclick = () => {
+  prefs = normalizePrefs(null);
+  const ok = writeLocal(storageKeys.defaults, JSON.stringify(prefs));
+  syncDefaultsUi(ok ? 'Default cleared.' : 'Cleared for this session only; device storage is unavailable.', !ok);
+};
 for (const [id, {sort, ...state}] of Object.entries(presets)) {
   $(id).onclick = () => {
     filters = {...state};
@@ -841,6 +920,91 @@ for (const [id, {sort, ...state}] of Object.entries(presets)) {
 }
 $('sort').onchange = renderReleases;
 $('showMore').onclick = () => showNextPage(true);
+async function openTitle(type, id, want) {
+  cancelSearch();
+  const seq = ++searchSeq;
+  cancelDetail();
+  selected = null;
+  $('detail').hidden = true;
+  clearResultDisplay();
+  $('searchView').hidden = false;
+  setRetry('searchRetry', null);
+  status('searchStatus', 'Loading title…');
+  const controller = new AbortController();
+  searchRequest = controller;
+  try {
+    const response = await json(C + '/meta/' + type + '/' + id + '.json', {
+      notFoundIsEmpty:true, signal:controller.signal,
+    });
+    if (seq !== searchSeq) return;
+    searchRequest = null;
+    const items = readMedia(response, type, id);
+    status('searchStatus', items.length ? '' : 'Title not found.', !items.length);
+    if (!items.length) return;
+    const wasRouting = routing;
+    routing = true;
+    let job;
+    try { job = selectMedia(items[0], null, want); }
+    finally { routing = wasRouting; }
+    await job;
+  } catch (e) {
+    if (seq !== searchSeq) return;
+    searchRequest = null;
+    status('searchStatus', errorText(e), true);
+    setRetry('searchRetry', () => openTitle(type, id, want), 'Retry title');
+  }
+}
+function parseRoute(hash) {
+  const match = /^#\/([ts])\/(movie|series|all)\/([^/]+?)(?:\/(\d+)\/(\d+))?$/.exec(hash);
+  if (!match) return null;
+  const [,kind,type,encoded,rawSeason,rawEpisode] = match;
+  let value;
+  try { value = decodeURIComponent(encoded); } catch { return null; }
+  if (kind === 's') return !rawSeason && value.trim() && value.length <= 200 ? {kind,type,value,want:null} : null;
+  if (type === 'all' || !validId(value)) return null;
+  if (rawSeason == null) return {kind,type,value,want:null};
+  const season = Number(rawSeason), episode = Number(rawEpisode);
+  return type === 'series' && Number.isSafeInteger(season) && Number.isSafeInteger(episode)
+    ? {kind,type,value,want:{season,episode}} : null;
+}
+async function applyRoute() {
+  const route = parseRoute(location.hash);
+  let job;
+  routing = true;
+  try {
+    if (!route) {
+      cancelSearch();
+      if (!$('detail').hidden) showSearch();
+      setRetry('searchRetry', null);
+      status('searchStatus', location.hash.startsWith('#/') ? 'Invalid Magnet Finder link.' : '', location.hash.startsWith('#/'));
+    } else if (route.kind === 's') {
+      const {value,type} = route;
+      if (lastSearch?.q === value && lastSearch.type === type && lastSearch.complete) {
+        const interrupted = !!searchRequest;
+        cancelSearch();
+        if (!$('detail').hidden) showSearch();
+        setRetry('searchRetry', null);
+        if (interrupted || !$('searchStatus').textContent) {
+          const n = $('mediaResults').children.length;
+          status('searchStatus', n ? (n === 1 ? '1 title found.' : n + ' titles found.') : 'No titles found.');
+        }
+      } else {
+        $('query').value = value;
+        $('type').value = type;
+        job = searchMedia(value,type);
+      }
+    } else {
+      const {type,value,want} = route;
+      const current = selected?.id === value && selected.type === type;
+      const currentEpisode = videos[currentEpisodeIndex()];
+      if (!current || (want && (currentEpisode?.season !== want.season || currentEpisode?.episode !== want.episode))) {
+        job = openTitle(type,value,want);
+      }
+    }
+  } finally { routing = false; }
+  await job;
+}
+if (hasNav) { window.addEventListener('popstate', applyRoute); applyRoute(); }
 </script>
 </body>
 </html>
