@@ -20,7 +20,7 @@ function fixture(fetch) {
     if (!nodes.has(id)) nodes.set(id, makeNode());
     return nodes.get(id);
   };
-  const app = runInNewContext(script + '\n({searchMedia, readMedia, readEpisodes, parseStreams, providerArray, filterReleases, episodeIndex})', {
+  const app = runInNewContext(script + '\n({searchMedia, readMedia, readEpisodes, parseStreams, providerArray, filterReleases, episodeIndex, normalizeQuery, normalizeSaved, defaultFilters})', {
     document: {getElementById: get, createElement: makeNode},
     fetch, setTimeout, clearTimeout, AbortController, URL, URLSearchParams,
   });
@@ -120,4 +120,26 @@ test('episode navigation identifies an exact season and episode without matching
   assert.equal(app.episodeIndex(rows, 2, 1), 2);
   assert.equal(app.episodeIndex(rows, 1, 2), -1);
   assert.equal(app.episodeIndex(rows, 1, 4) + 1, 2);
+});
+
+test('IMDb title URLs are normalized only for allowed IMDb hosts', () => {
+  const {app} = fixture();
+  assert.equal(app.normalizeQuery(' https://www.imdb.com/title/tt1234567/?ref_=x '), 'tt1234567');
+  assert.equal(app.normalizeQuery('TT1234567'), 'tt1234567');
+  assert.equal(app.normalizeQuery('https://imdb.com.evil.invalid/title/tt1234567/'), 'https://imdb.com.evil.invalid/title/tt1234567/');
+  assert.equal(app.normalizeQuery('Some title'), 'Some title');
+});
+test('saved titles validate type and ID, deduplicate and omit poster data', () => {
+  const {app} = fixture();
+  const items = [{id:'tt1234567',type:'movie',name:'  Fixture  ',poster:'https://example.invalid/p'},
+    {id:'tt1234567',type:'movie',name:'Duplicate'}, {id:'tt0000',type:'movie'}, {id:'tt1234567',type:'bad'}];
+  assert.deepEqual(plain(app.normalizeSaved(items)), [{id:'tt1234567',type:'movie',name:'Fixture',year:'',poster:''}]);
+  assert.equal(app.normalizeSaved(Array.from({length:120},(_,i)=>({id:'tt'+(i+1),type:'movie'}))).length,100);
+});
+test('minimum seed count is inclusive and excludes unknown counts only when applied', () => {
+  const {app} = fixture();
+  const rows = [null,0,3,5,12].map(seeds=>({seeds,quality:'1080p',sizeBytes:1e9,raw:'Fixture'}));
+  assert.deepEqual(plain(app.filterReleases(rows,{...app.defaultFilters(),minSeeds:5},'seeds')).map(r=>r.seeds),[12,5]);
+  assert.equal(app.filterReleases(rows,{...app.defaultFilters(),minSeeds:0},'provider').length,4);
+  assert.equal(app.filterReleases(rows,app.defaultFilters(),'provider').length,5);
 });

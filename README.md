@@ -17,9 +17,25 @@ Select a compact title row to focus on its releases, or **Change title** to retu
 
 Quick presets replace the current sort and filters. **Filters** stages edits until Apply, and applied chips can be removed individually. Size limits are exclusive and use decimal GB, so **1080p under 3 GB** excludes both exactly 3 GB and unknown sizes.
 
+## Workspace improvements
+
+- Paste an IMDb title URL, IMDb ID, or title. Press / to focus search on the search screen.
+- Save up to 100 titles using **Save title**; reopen or remove them from **Saved titles**.
+- Choose **System**, **Dark**, or **Light** appearance. Theme and explicitly saved titles use browser local storage; without storage, changes are session-only.
+- Set a minimum reported seed count in **Filters**. Unknown seed counts are excluded when a minimum is applied, including zero.
+- **Refresh releases** requests the current title/episode again without resetting filters or sort. **Reset filters & sort** clears every filter and restores provider order.
+
+## Suggested next iterations
+
+- P1: Browser-based accessibility and responsive layout tests (keyboard, mobile, contrast, screen reader announcements).
+- P1: Abort obsolete provider requests and add bounded in-memory caching with explicit refresh.
+- P2: Optional export/import of saved titles with schema validation and preview.
+- P2: Manual magnet URI inspector for user-supplied links, with hash validation and tracker transparency.
+- P2: Offline application shell, with clear indication that provider requests require connectivity.
+
 ## Limitations
 - No backend, API keys, accounts, trackers of our own, or torrent download engine. Magnet links require a torrent client; multi-file torrents open the whole bundle.
 - Third-party APIs may change, rate-limit, or reject cross-origin requests. This app deliberately has no public CORS proxy. Live sample checks for title search, IMDb lookup, series metadata, and movie and episode results returned CORS headers that permit GitHub Pages. This is not an availability guarantee.
 - Quality, size and seeders are parsed from provider text, and may be missing or stale. Language filtering is a text search, not authoritative audio metadata.
 - Deduplication uses the torrent info hash; distinct files in the same bundle are grouped as one torrent. Only v1-compatible 40-character hexadecimal hashes are accepted. Malformed rows are skipped; a malformed response envelope is reported separately from an empty result.
-- Search requests go directly from the browser to Cinemeta, and selected title/episode IDs go to Torrentio. No analytics or local history is included.
+- Search requests go directly from the browser to Cinemeta, and selected title/episode IDs go to Torrentio. No analytics or automatic search history is included. Only explicitly saved titles and the appearance preference are stored locally.

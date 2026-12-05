@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
 <title>Magnet Finder</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1019;--panel:#141d2c;--surface:#182437;--line:#334156;--muted:#acb9cc;--accent:#a6f1d4;--text:#eff5fb}
@@ -93,20 +93,61 @@ a{color:var(--accent)}
   #changeTitle{width:100%}
 }
 @media(min-height:590px){.toolbar{position:sticky;top:0;z-index:1}}
+
+/* Adaptive workspace design */
+:root{--hero:#162338;--ink:#09241a;--danger:#ffb5b5;--outline:#638e84;--shadow:0 12px 40px #0002}
+:root[data-theme="light"]{color-scheme:light;--bg:#f5f7fa;--panel:#fff;--surface:#edf2f6;--line:#b8c6d1;--muted:#46596a;--accent:#075f4c;--text:#142632;--hero:#d9eee8;--ink:#fff;--danger:#9c2323;--outline:#488474;--shadow:0 12px 40px #20384912}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]):not([data-theme="light"]){color-scheme:light;--bg:#f5f7fa;--panel:#fff;--surface:#edf2f6;--line:#b8c6d1;--muted:#46596a;--accent:#075f4c;--text:#142632;--hero:#d9eee8;--ink:#fff;--danger:#9c2323;--outline:#488474;--shadow:0 12px 40px #20384912}}
+body{background:radial-gradient(ellipse at 80% 0%,var(--hero) 0,transparent 42rem),var(--bg)}
+main{max-width:1120px}
+header{flex-wrap:wrap;gap:10px;margin-bottom:24px}
+header small{margin-inline-start:0}
+.logo,button.primary{color:var(--ink)}
+.logo{width:40px;height:40px;border-radius:14px}
+.theme-control{margin-inline-start:auto;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.85rem}
+.theme-control select{padding:6px 9px}
+.intro{padding:24px 0 16px}
+#searchForm{padding:12px;border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:var(--shadow)}
+#query{background:var(--bg)}
+.media{background:var(--panel);border-radius:14px;padding:12px;min-height:86px;transition:border-color .15s}
+.media img,.placeholder{width:48px;height:64px;background:var(--surface)}
+.panel{padding:20px;box-shadow:var(--shadow)}
+.error{color:var(--danger)}
+.preset[aria-pressed="true"],.chip{border-color:var(--outline)}
+#savedSection{margin:24px 0;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--panel)}
+.saved-head,.detail-actions,.workspace-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.saved-head{justify-content:space-between;margin-bottom:8px}
+#savedList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.saved-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.saved-row button:first-child{text-align:start;overflow-wrap:anywhere}
+.saved-row .sub{display:block}
+.saved-row button:last-child{font-size:.85rem}
+.detail-head>div.detail-actions{flex:0 1 auto}
+#saveTitle[aria-pressed="true"]{color:var(--accent);border-color:var(--outline)}
+.workspace-actions{margin:10px 0}
+.workspace-actions button{font-size:.85rem}
+.torrent{border:1px solid var(--line);border-radius:14px;padding:14px;margin:9px 0;background:var(--bg)}
+.torrent .actions{min-width:200px}
+#saveStatus,#searchHelp{margin-top:8px}
+@media(max-width:620px){.intro{padding:12px 0}.panel{padding:12px}#savedList{grid-template-columns:minmax(0,1fr)}.torrent .actions{min-width:0}.detail-actions{width:100%}.detail-actions button{flex:1}.theme-control span,header small{display:none}}
+@media(max-width:440px){#changeTitle{width:auto}#searchForm{padding:8px}.workspace-actions button{flex:1}.theme-control select{max-width:110px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-  <header><span class="logo" aria-hidden="true">M</span><strong>Magnet Finder</strong><small>Cinemeta · Torrentio</small></header>
+  <header><span class="logo" aria-hidden="true">M</span><strong>Magnet Finder</strong><small>Cinemeta · Torrentio</small><label class="theme-control"><span>Appearance</span><select id="theme" aria-label="Appearance"><option value="system">System</option><option value="dark">Dark</option><option value="light">Light</option></select></label></header>
   <section id="searchView" aria-label="Find a title">
-    <div class="intro"><div class="kicker">Movie &amp; TV search</div><h1>Find the right release.</h1><p>Search a title or IMDb ID, then narrow results by quality, size, and release name.</p></div>
-    <form id="searchForm"><input id="query" type="search" placeholder="Title or IMDb ID" aria-label="Search title or IMDb ID" required maxlength="200"><select id="type" aria-label="Media type"><option value="all">All titles</option><option value="movie">Movies</option><option value="series">TV shows</option></select><button class="primary" type="submit">Search</button></form>
+    <div class="intro"><div class="kicker">Movie &amp; TV search</div><h1>Find the right release.</h1><p>Search a title, IMDb ID or IMDb link, then narrow results by quality, size and reported seed count.</p></div>
+    <form id="searchForm"><input id="query" type="search" placeholder="Title, IMDb ID or IMDb link" aria-label="Search title, IMDb ID or IMDb link" required maxlength="200"><select id="type" aria-label="Media type"><option value="all">All titles</option><option value="movie">Movies</option><option value="series">TV shows</option></select><button class="primary" type="submit">Search</button></form>
+    <p id="searchHelp" class="sub">Tip: press / to focus search when the search screen is open.</p>
     <p id="searchStatus" class="status" role="status">Enter a title to get started.</p>
     <button id="searchRetry" type="button" hidden>Retry search</button>
     <div id="mediaResults" class="title-grid"></div>
+    <section id="savedSection" aria-labelledby="savedHeading"><div class="saved-head"><h2 id="savedHeading">Saved titles</h2><span id="savedCount" class="sub"></span></div><p id="savedEmpty" class="sub">Save a selected title to revisit it later. Saved titles stay on this device when local storage is available.</p><div id="savedList"></div></section>
   </section>
   <section id="detail" class="panel" aria-labelledby="selectedTitle" hidden>
-    <div class="detail-head"><div><div class="kicker">Selected title</div><h1 id="selectedTitle" tabindex="-1"></h1><p id="selectedMeta" class="sub"></p></div><button id="changeTitle" type="button">Change title</button></div>
+    <div class="detail-head"><div><div class="kicker">Selected title</div><h1 id="selectedTitle" tabindex="-1"></h1><p id="selectedMeta" class="sub"></p></div><div class="detail-actions"><button id="saveTitle" type="button" aria-pressed="false">Save title</button><button id="changeTitle" type="button">Change title</button></div></div><p id="saveStatus" class="sub" role="status"></p>
     <div id="episodes" hidden>
       <div class="episode-pickers"><label>Season <select id="season"></select></label><label>Episode <select id="episode"></select></label></div>
       <div class="episode-actions"><button id="previousEpisode" type="button">Previous episode</button><button id="nextEpisode" type="button">Next episode</button></div>
@@ -114,6 +155,7 @@ a{color:var(--accent)}
     <p id="lookupStatus" class="status" role="status" hidden></p><button id="lookupRetry" type="button" hidden>Retry</button>
     <div id="resultsTools" class="results-layout" hidden>
       <div id="releaseToolbar" class="toolbar"><p id="torrentStatus" class="status" role="status"></p><label><span>Sort</span><select id="sort" aria-label="Sort releases"><option value="provider">Provider order</option><option value="seeds">Most seeders</option><option value="quality">Highest quality</option><option value="small">Smallest first</option><option value="large">Largest first</option></select></label><button id="openFilters" type="button" aria-haspopup="dialog">Filters</button></div>
+      <div class="workspace-actions"><button id="refreshReleases" type="button">Refresh releases</button><button id="resetFilters" type="button">Reset filters &amp; sort</button></div>
       <div class="presets" role="group" aria-label="Quick presets (replace current filters and sort)"><button type="button" class="preset" id="presetHd" aria-pressed="false">1080p under 3 GB</button><button type="button" class="preset" id="preset4k" aria-pressed="false">4K</button><button type="button" class="preset" id="presetSmall" aria-pressed="false">Smallest first</button></div>
       <div id="filterChips" class="chips" aria-label="Active filters" hidden></div>
       <div id="torrentResults"></div><button id="showMore" type="button" hidden>Show more</button>
@@ -126,6 +168,7 @@ a{color:var(--accent)}
       <label>Quality <select id="quality"><option value="all">Any quality</option><option>2160p</option><option>1080p</option><option>720p</option><option>480p</option><option>Unknown</option></select></label>
       <label>Size under (GB) <input id="maxSize" type="number" min="0.01" max="100000" step="any" inputmode="decimal" placeholder="No limit" aria-describedby="sizeHelp"></label>
       <p id="sizeHelp" class="sub">A size limit excludes releases with no reported size.</p>
+      <label>Minimum reported seeders <input id="minSeeds" type="number" min="0" max="1000000000" step="1" inputmode="numeric" placeholder="No minimum" aria-describedby="seedHelp"></label><p id="seedHelp" class="sub">A minimum excludes releases with unknown seed counts.</p>
       <label>Release name or tag <input id="releaseFilter" type="search" maxlength="100" placeholder="e.g. HEVC, Hindi, HDR"></label>
       <p class="sub">Tags are matched against provider text, not verified audio or video details.</p>
       <div class="sheet-actions"><button id="clearDraft" type="button">Clear fields</button><button id="cancelFilters" type="button">Cancel</button><button type="submit" class="primary">Apply filters</button></div>
@@ -141,6 +184,106 @@ function status(id,message,error=false){$(id).textContent=message;$(id).classLis
 function el(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node}
 const cleanText = value => typeof value === 'string' ? value.trim() : '';
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+function normalizeQuery(value) {
+  const query = value.trim();
+  if (/^tt[0-9]+$/i.test(query)) return query.toLowerCase();
+  try {
+    const url = new URL(query);
+    if (['http:', 'https:'].includes(url.protocol) &&
+        ['imdb.com','www.imdb.com','m.imdb.com'].includes(url.hostname) &&
+        !url.username && !url.password) {
+      const match = url.pathname.match(/^\/title\/(tt[0-9]+)(?:\/|$)/i);
+      if (match) return match[1].toLowerCase();
+    }
+  } catch {}
+  return query;
+}
+const storageKeys = {theme:'magnet-finder.theme.v1', saved:'magnet-finder.saved.v1'};
+function readLocal(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function writeLocal(key, value) {
+  try { localStorage.setItem(key, value); return true; } catch { return false; }
+}
+function normalizeSaved(value) {
+  const unique = new Map();
+  for (const item of Array.isArray(value) ? value : []) {
+    if (!isRecord(item) || typeof item.id !== 'string' || !validId(item.id) ||
+        !['movie','series'].includes(item.type)) continue;
+    const key = item.type + ':' + item.id;
+    if (!unique.has(key)) unique.set(key, {id:item.id, type:item.type,
+      name:cleanText(item.name).slice(0,200) || item.id, year:cleanText(item.year).slice(0,50), poster:''});
+    if (unique.size >= 100) break;
+  }
+  return [...unique.values()];
+}
+function readSaved() {
+  try { return normalizeSaved(JSON.parse(readLocal(storageKeys.saved) || '[]')); } catch { return []; }
+}
+let savedTitles = readSaved();
+const mediaKey = item => item.type + ':' + item.id;
+function renderSaved() {
+  const list = $('savedList');
+  list.replaceChildren();
+  $('savedCount').textContent = savedTitles.length ? savedTitles.length + ' saved' : '';
+  $('savedEmpty').hidden = savedTitles.length > 0;
+  for (const item of savedTitles) {
+    const row = el('div', undefined, 'saved-row');
+    const open = el('button', undefined);
+    open.type = 'button';
+    open.append(el('strong',item.name), el('span',[item.year,item.type === 'series' ? 'TV show' : 'Movie'].filter(Boolean).join(' · '),'sub'));
+    open.onclick = () => selectMedia(item,open);
+    const remove = el('button','Remove');
+    remove.type = 'button';
+    remove.setAttribute('aria-label','Remove saved title: ' + item.name);
+    remove.onclick = () => {
+      savedTitles = savedTitles.filter(value => mediaKey(value) !== mediaKey(item));
+      const persisted = writeLocal(storageKeys.saved,JSON.stringify(savedTitles));
+      renderSaved();
+      status('searchStatus',persisted ? 'Removed saved title.' : 'Removed for this session only; device storage is unavailable.',!persisted);
+      $('query').focus({preventScroll:true});
+    };
+    row.append(open,remove);
+    list.append(row);
+  }
+}
+function updateSaveButton() {
+  const isSaved = !!selected && savedTitles.some(item => mediaKey(item) === mediaKey(selected));
+  $('saveTitle').textContent = isSaved ? 'Saved ✓' : 'Save title';
+  $('saveTitle').setAttribute('aria-pressed',String(isSaved));
+}
+$('saveTitle').onclick = () => {
+  if (!selected) return;
+  const exists = savedTitles.some(item => mediaKey(item) === mediaKey(selected));
+  if (!exists && savedTitles.length >= 100) {
+    status('saveStatus','Saved list is full. Remove a title first.',true); return;
+  }
+  savedTitles = exists ? savedTitles.filter(item => mediaKey(item) !== mediaKey(selected)) :
+    normalizeSaved([selected,...savedTitles]);
+  const persisted = writeLocal(storageKeys.saved,JSON.stringify(savedTitles));
+  updateSaveButton();
+  renderSaved();
+  status('saveStatus',persisted ? (exists ? 'Removed from saved titles.' : 'Saved on this device.') :
+    'Updated for this session only; device storage is unavailable.',!persisted);
+};
+function applyTheme(value, persist = false) {
+  const theme = ['system','dark','light'].includes(value) ? value : 'system';
+  $('theme').value = theme;
+  if (document.documentElement) document.documentElement.dataset.theme = theme;
+  if (persist) writeLocal(storageKeys.theme,theme);
+}
+applyTheme(readLocal(storageKeys.theme));
+$('theme').onchange = () => applyTheme($('theme').value,true);
+renderSaved();
+document.addEventListener?.('keydown',event => {
+  const target = event.target;
+  if (event.key !== '/' || event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented ||
+      target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(target?.tagName || '') ||
+      $('searchView').hidden || $('filterDialog').open) return;
+  event.preventDefault();
+  $('query').focus();
+});
 function providerArray(value) {
   if (!Array.isArray(value)) throw Error('Unexpected provider response. Please retry.');
   return value;
@@ -228,10 +371,11 @@ function lookupMessage(message, error = false) {
 }
 $('searchForm').addEventListener('submit', event => {
   event.preventDefault();
-  const q = $('query').value.trim();
+  const q = normalizeQuery($('query').value);
   if (q) searchMedia(q, $('type').value);
 });
 async function searchMedia(q, mediaType) {
+  q = normalizeQuery(q);
   const seq = ++searchSeq;
   ++detailSeq;
   ++streamSeq;
@@ -281,6 +425,8 @@ async function selectMedia(item, origin = null) {
   const seq = ++detailSeq;
   ++streamSeq;
   selected = item;
+  updateSaveButton();
+  status('saveStatus','');
   if (origin) titleOrigin = origin;
   videos = [];
   releases = [];
@@ -428,8 +574,12 @@ const pageSize = 25;
 let filteredReleases = [];
 let visibleCount = 0;
 let copySequence = 0;
+let currentStreamId = null;
+$('refreshReleases').onclick = () => {if (selected && currentStreamId) loadStreams(currentStreamId);};
+$('resetFilters').onclick = () => {filters = defaultFilters(); $('sort').value = 'provider'; renderReleases();};
 
 async function loadStreams(id) {
+  currentStreamId = id;
   const seq = ++streamSeq;
   const type = selected.type;
   releases = [];
@@ -524,12 +674,12 @@ function showNextPage(focusFirst = false) {
   }
 }
 
-const defaultFilters = () => ({quality:'all', maxGb:null, text:''});
+const defaultFilters = () => ({quality:'all', maxGb:null, minSeeds:null, text:''});
 let filters = defaultFilters();
 const presets = {
-  presetHd: {quality:'1080p', maxGb:3, text:'', sort:'provider'},
-  preset4k: {quality:'2160p', maxGb:null, text:'', sort:'provider'},
-  presetSmall: {quality:'all', maxGb:null, text:'', sort:'small'},
+  presetHd: {...defaultFilters(), quality:'1080p', maxGb:3, sort:'provider'},
+  preset4k: {...defaultFilters(), quality:'2160p', sort:'provider'},
+  presetSmall: {...defaultFilters(), sort:'small'},
 };
 
 function filterReleases(items, filter, order) {
@@ -538,6 +688,7 @@ function filterReleases(items, filter, order) {
   const visible = items.filter(r =>
     (filter.quality === 'all' || r.quality === filter.quality) &&
     (max == null || (r.sizeBytes != null && r.sizeBytes < max)) &&
+    (filter.minSeeds == null || (r.seeds != null && r.seeds >= filter.minSeeds)) &&
     r.raw.toLowerCase().includes(needle));
   const compare = (a,b,field,dir) =>
     a[field] == null ? (b[field] == null ? 0 : 1) : b[field] == null ? -1 : dir * (a[field] - b[field]);
@@ -553,6 +704,7 @@ function renderFilters() {
   const entries = [
     ['quality', filters.quality !== 'all' && filters.quality],
     ['maxGb', filters.maxGb != null && 'Under ' + filters.maxGb + ' GB'],
+    ['minSeeds', filters.minSeeds != null && 'At least ' + filters.minSeeds + ' seeds'],
     ['text', filters.text && 'Contains: ' + filters.text],
   ].filter(([, label]) => label);
   $('openFilters').textContent = entries.length ? 'Filters (' + entries.length + ')' : 'Filters';
@@ -569,7 +721,7 @@ function renderFilters() {
     chips.append(button);
   }
   for (const [id, preset] of Object.entries(presets)) {
-    const active = ['quality','maxGb','text'].every(key => filters[key] === preset[key]) && $('sort').value === preset.sort;
+    const active = ['quality','maxGb','minSeeds','text'].every(key => filters[key] === preset[key]) && $('sort').value === preset.sort;
     $(id).setAttribute('aria-pressed', String(active));
   }
 }
@@ -585,6 +737,7 @@ function renderReleases() {
 function fillFilterFields(filter) {
   $('quality').value = filter.quality;
   $('maxSize').value = filter.maxGb == null ? '' : String(filter.maxGb);
+  $('minSeeds').value = filter.minSeeds == null ? '' : String(filter.minSeeds);
   $('releaseFilter').value = filter.text;
 }
 $('openFilters').onclick = () => {
@@ -598,7 +751,9 @@ $('filterForm').addEventListener('submit', event => {
   const raw = $('maxSize').value;
   const maxGb = raw === '' ? null : Number(raw);
   if (maxGb != null && (!Number.isFinite(maxGb) || maxGb < 0.01 || maxGb > 100000)) return;
-  filters = {quality:$('quality').value, maxGb, text:$('releaseFilter').value.trim()};
+  const minSeeds = $('minSeeds').value === '' ? null : Number($('minSeeds').value);
+  if (minSeeds != null && (!Number.isSafeInteger(minSeeds) || minSeeds < 0 || minSeeds > 1e9)) return;
+  filters = {quality:$('quality').value, maxGb, minSeeds, text:$('releaseFilter').value.trim()};
   $('filterDialog').close();
   renderReleases();
 });
