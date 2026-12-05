@@ -4,13 +4,43 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><title>Magnet Finder</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1019;--panel:#141d2c;--line:#2a3648;--muted:#a9b6c8;--accent:#a6f1d4;--text:#eff5fb}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:28px 20px 60px}header{display:flex;align-items:center;gap:12px;margin-bottom:45px}.logo{background:var(--accent);color:#0b241c;font-weight:900;padding:8px 12px;border-radius:12px}header strong{font-size:20px}header small{margin-left:auto;color:var(--muted)}h1{font-size:clamp(34px,7vw,57px);letter-spacing:-.05em;line-height:1.05;margin:0 0 12px}h2{font-size:23px;letter-spacing:-.02em;margin:24px 0 12px}p{color:var(--muted)}button,input,select,a.action{font:inherit;border:1px solid var(--line);border-radius:10px;padding:11px 14px;background:var(--panel);color:var(--text)}button,a.action{cursor:pointer;text-decoration:none;display:inline-block}button:hover,a.action:hover{border-color:var(--accent)}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button.primary{background:var(--accent);color:#09241a;border:0;font-weight:750}button:disabled{opacity:.5;cursor:default}input{min-width:0;width:100%}form,.controls,.actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}form input{flex:1 1 200px}form select{flex:0 1 auto}.status{min-height:24px;color:var(--muted);margin:15px 0;overflow-wrap:anywhere}.error{color:#ffb5b5}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:13px}.media{padding:0;text-align:left;overflow:hidden;display:flex;flex-direction:column;gap:0}.media img,.placeholder{width:100%;aspect-ratio:2/3;object-fit:cover;background:#202c3e;display:grid;place-items:center;color:var(--muted);font-size:12px}.media .label{padding:10px;display:block}.label strong{display:block;overflow-wrap:anywhere}.sub{font-size:13px;color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:24px}.panel h2{margin:0 0 5px}.controls{margin:18px 0}.controls label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14px}.controls select{max-width:100%;padding:8px}.controls input{flex:1 1 160px}.torrent{padding:16px 0;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px}.torrent>div:first-child{min-width:0;flex:1}.torrent .name{white-space:pre-line;overflow-wrap:anywhere;color:var(--muted);font-size:14px;margin:6px 0}.pill{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:2px 9px;margin:0 6px 4px 0;font-size:12px;color:var(--accent)}.actions{flex-shrink:0}.actions button,.actions a{font-size:13px;padding:8px 11px}.actions button{color:var(--accent)}footer{margin-top:45px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:18px}a{color:var(--accent)}[hidden]{display:none!important}@media(max-width:560px){main{padding:20px 14px 40px}header{margin-bottom:32px}header small{display:none}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.torrent{align-items:stretch;flex-direction:column}.panel{padding:13px}.actions{flex-wrap:wrap}.controls label{flex:1 1 auto}.controls select{flex:1}form button{flex:1}}
+
+/* Compact results, with native selectors and phone-sized touch targets. */
+#episodes label,#filters label{min-width:0;max-width:100%}
+#episodes select,#filters select{min-width:0}
+#episodes select{flex:1}
+#selectedTitle,.release-title{overflow-wrap:anywhere}
+.release-title{font-size:16px;line-height:1.35;margin:0 0 5px}
+.release-details{color:var(--muted);font-size:13px;margin:6px 0}
+.release-details summary{cursor:pointer;min-height:32px;padding:5px 0}
+#resultsTools{margin:12px 0}
+#resultsTools .status{margin:8px 0}
+#filters{margin:8px 0}
+#filters label{flex:1 1 125px}
+#clearFilters{padding:8px 11px}
+.retry{margin:0 0 12px}
+#showMore{display:block;margin-top:12px;width:100%;min-height:44px}
+.torrent .actions button,.torrent .actions a{min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+#copyStatus{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:560px){
+  #searchForm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #searchForm input{grid-column:1/-1}
+  #searchForm select,#searchForm button{width:100%;min-width:0;min-height:44px}
+  #episodes label{flex:1 1 100%}
+  #episodes select,#filters select,#clearFilters{min-height:44px}
+  #filters label{flex-basis:100px}
+  #filters input{flex-basis:145px}
+  .torrent .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #resultsTools{position:sticky;top:0;z-index:1;background:var(--panel);padding:4px 0;border-bottom:1px solid var(--line)}
+  .torrent{scroll-margin-top:170px}
+}
 </style></head>
 <body><main><header><span class="logo" aria-hidden="true">M</span><strong>Magnet Finder</strong><small>Cinemeta × Torrentio</small></header>
 <h1>Find a title.<br>Find its torrents.</h1><p>Search movies and TV shows, compare available releases, and copy a magnet link.</p>
 <form id="searchForm"><input id="query" type="search" placeholder="Search a title or IMDb ID (tt…)" aria-label="Search title or IMDb ID" required maxlength="200"><select id="type" aria-label="Media type"><option value="all">All titles</option><option value="movie">Movies</option><option value="series">TV shows</option></select><button class="primary" type="submit">Search</button></form>
-<div id="searchStatus" class="status" role="status" aria-live="polite">Enter a title to get started.</div><div id="mediaResults" class="grid"></div>
-<section id="detail" class="panel" hidden><h2 id="selectedTitle"></h2><div id="selectedMeta" class="sub"></div><div id="episodes" class="controls" hidden><label>Season <select id="season"></select></label><label>Episode <select id="episode"></select></label></div>
-<div id="torrentStatus" class="status" role="status" aria-live="polite"></div><div id="filters" class="controls" hidden><label>Quality <select id="quality"><option value="all">All</option><option>2160p</option><option>1080p</option><option>720p</option><option>480p</option><option>Unknown</option></select></label><label>Sort <select id="sort"><option value="provider">Provider order</option><option value="seeds">Most seeders</option><option value="quality">Highest quality</option><option value="small">Smallest size</option><option value="large">Largest size</option></select></label><input id="releaseFilter" type="search" placeholder="Filter releases / language" aria-label="Filter releases"></div><div id="torrentResults"></div></section>
+<div id="searchStatus" class="status" role="status" aria-live="polite">Enter a title to get started.</div><button id="searchRetry" class="retry" type="button" hidden>Retry search</button><div id="mediaResults" class="grid"></div>
+<section id="detail" class="panel" hidden><h2 id="selectedTitle" tabindex="-1"></h2><div id="selectedMeta" class="sub"></div><div id="episodes" class="controls" hidden><label>Season <select id="season"></select></label><label>Episode <select id="episode"></select></label></div>
+<div id="lookupStatus" class="status" role="status" hidden></div><button id="lookupRetry" class="retry" type="button" hidden>Retry</button><div id="resultsTools" hidden><div id="filters" class="controls" hidden><label>Quality <select id="quality"><option value="all">All</option><option>2160p</option><option>1080p</option><option>720p</option><option>480p</option><option>Unknown</option></select></label><label>Sort <select id="sort"><option value="provider">Provider order</option><option value="seeds">Most seeders</option><option value="quality">Highest quality</option><option value="small">Smallest size</option><option value="large">Largest size</option></select></label><input id="releaseFilter" type="search" placeholder="Filter releases / language" aria-label="Filter releases"><button id="clearFilters" type="button" hidden>Clear filters</button></div><div id="torrentStatus" class="status" role="status"></div></div><div id="torrentResults"></div><button id="showMore" type="button" hidden>Show more</button><div id="copyStatus" role="status"></div></section>
 <footer>Uses public third-party APIs. Seeder counts and sizes are provider-reported and may be unavailable or stale. Your browser sends searches to Cinemeta and title IDs to Torrentio. Only download or share material you have permission to access. <a href="https://torrentio.strem.fun/configure" target="_blank" rel="noopener noreferrer">Torrentio</a></footer></main>
 <script>
 'use strict';
@@ -22,8 +52,111 @@ async function json(url){const controller=new AbortController();const timeout=se
 function errorText(e){return e.name==='AbortError'?'Request timed out. Please retry.':e instanceof TypeError?'Network request failed. The service may be down, blocked, or rejecting cross-origin browser requests.':'Request failed: '+e.message}
 function addOption(select,value,label){const o=el('option',label);o.value=value;select.append(o)}
 function renderMedia(items){$('mediaResults').replaceChildren();for(const item of items){const button=el('button',undefined,'media');button.type='button';let url;try{url=new URL(item.poster);if(url.protocol!=='https:')url=null}catch{}if(url){const img=el('img');img.src=url.href;img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>img.replaceWith(el('div','No poster','placeholder'));button.append(img)}else button.append(el('div','No poster','placeholder'));const label=el('span',undefined,'label');label.append(el('strong',item.name||item.id),el('span',`${item.year||item.releaseInfo||''} · ${item.type==='series'?'TV show':'Movie'}`,'sub'));button.append(label);button.onclick=()=>selectMedia(item);$('mediaResults').append(button)}}
-$('searchForm').addEventListener('submit',async e=>{e.preventDefault();const q=$('query').value.trim();if(!q)return;const seq=++searchSeq;++detailSeq;++streamSeq;selected=null;$('detail').hidden=true;$('mediaResults').replaceChildren();status('searchStatus','Searching…');const types=$('type').value==='all'?['movie','series']:[$('type').value];const direct=validId(q);const requests=types.map(async type=>{const response=await json(direct?`${C}/meta/${type}/${q}.json`:`${C}/catalog/${type}/top/search=${encodeURIComponent(q)}.json`);return (direct?(response.meta?[response.meta]:[]):(response.metas||[])).filter(x=>validId(x.id)).map(x=>({...x,type}))});const settled=await Promise.allSettled(requests);if(seq!==searchSeq)return;const items=settled.flatMap(r=>r.status==='fulfilled'?r.value:[]);const errors=settled.filter(r=>r.status==='rejected');renderMedia(items);status('searchStatus',items.length?`${items.length} titles found. Select one below.${errors.length?' Some searches failed.':''}`:errors.length?errorText(errors[0].reason):'No titles found. Try another search.',!items.length&&!!errors.length)});
-async function selectMedia(item){const seq=++detailSeq;++streamSeq;selected=item;videos=[];releases=[];$('detail').hidden=false;$('selectedTitle').textContent=item.name||item.id;$('selectedMeta').textContent=`${item.id} · ${item.type==='series'?'TV show':'Movie'}`;$('episodes').hidden=true;$('filters').hidden=true;$('torrentResults').replaceChildren();$('quality').value='all';$('releaseFilter').value='';$('sort').value='provider';$('detail').scrollIntoView({behavior:'smooth',block:'start'});if(item.type==='movie'){loadStreams(item.id);return}status('torrentStatus','Loading episodes…');try{const data=await json(`${C}/meta/series/${item.id}.json`);if(seq!==detailSeq)return;videos=(data.meta?.videos||[]).filter(v=>Number.isInteger(v.season)&&Number.isInteger(v.episode)&&v.season>=0&&v.episode>=0).sort((a,b)=>a.season-b.season||a.episode-b.episode);if(!videos.length){status('torrentStatus','No episode metadata available.');return}$('season').replaceChildren();for(const season of [...new Set(videos.map(v=>v.season))])addOption($('season'),season,season===0?'Specials':`Season ${season}`);if(videos.some(v=>v.season===1))$('season').value='1';$('episodes').hidden=false;updateEpisodes()}catch(e){if(seq===detailSeq)status('torrentStatus',errorText(e),true)}}
+function setRetry(buttonId, retry, label) {
+  const button = $(buttonId);
+  button.onclick = retry;
+  button.hidden = !retry;
+  if (label) button.textContent = label;
+}
+function clearResultDisplay() {
+  $('resultsTools').hidden = true;
+  $('showMore').hidden = true;
+  $('torrentResults').replaceChildren();
+  $('copyStatus').textContent = '';
+}
+function lookupMessage(message, error = false) {
+  $('lookupStatus').hidden = !message;
+  status('lookupStatus', message, error);
+}
+$('searchForm').addEventListener('submit', event => {
+  event.preventDefault();
+  const q = $('query').value.trim();
+  if (q) searchMedia(q, $('type').value);
+});
+async function searchMedia(q, mediaType) {
+  const seq = ++searchSeq;
+  ++detailSeq;
+  ++streamSeq;
+  selected = null;
+  $('detail').hidden = true;
+  $('mediaResults').replaceChildren();
+  setRetry('searchRetry', null);
+  setRetry('lookupRetry', null);
+  status('searchStatus', 'Searching…');
+  const types = mediaType === 'all' ? ['movie', 'series'] : [mediaType];
+  const direct = validId(q);
+  const requests = types.map(async type => {
+    const resource = direct
+      ? C + '/meta/' + type + '/' + q + '.json'
+      : C + '/catalog/' + type + '/top/search=' + encodeURIComponent(q) + '.json';
+    const response = await json(resource);
+    const items = direct ? [response?.meta] : response?.metas;
+    return (Array.isArray(items) ? items : [])
+      .filter(x => x && typeof x.id === 'string' && validId(x.id)).map(x => ({...x, type}));
+  });
+  const settled = await Promise.allSettled(requests);
+  if (seq !== searchSeq) return;
+  const items = settled.flatMap(r => r.status === 'fulfilled' ? r.value : []);
+  const errors = settled.filter(r => r.status === 'rejected');
+  renderMedia(items);
+  if (items.length) {
+    status('searchStatus', items.length + ' titles found. Select one below.' + (errors.length ? ' Some searches failed.' : ''));
+  } else {
+    status('searchStatus', errors.length ? errorText(errors[0].reason) : 'No titles found. Try another search.', !!errors.length);
+  }
+  if (errors.length) setRetry('searchRetry', () => {
+    $('query').value = q;
+    $('type').value = mediaType;
+    $('query').focus({preventScroll:true});
+    searchMedia(q, mediaType);
+  });
+}
+async function selectMedia(item) {
+  const seq = ++detailSeq;
+  ++streamSeq;
+  selected = item;
+  videos = [];
+  releases = [];
+  $('detail').hidden = false;
+  $('selectedTitle').textContent = item.name || item.id;
+  $('selectedMeta').textContent = item.id + ' · ' + (item.type === 'series' ? 'TV show' : 'Movie');
+  $('episodes').hidden = true;
+  $('quality').value = 'all';
+  $('releaseFilter').value = '';
+  $('sort').value = 'provider';
+  $('selectedTitle').focus({preventScroll:true});
+  $('detail').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',block:'start'});
+  clearResultDisplay();
+  setRetry('lookupRetry', null);
+  if (item.type === 'movie') {
+    loadStreams(item.id);
+    return;
+  }
+  lookupMessage('Loading episodes…');
+  try {
+    const data = await json(C + '/meta/series/' + item.id + '.json');
+    if (seq !== detailSeq) return;
+    const items = data?.meta?.videos;
+    videos = (Array.isArray(items) ? items : [])
+      .filter(v => v && Number.isInteger(v.season) && Number.isInteger(v.episode) && v.season >= 0 && v.episode >= 0)
+      .sort((a,b) => a.season-b.season || a.episode-b.episode);
+    if (!videos.length) {
+      lookupMessage('No episode metadata available.');
+      return;
+    }
+    $('season').replaceChildren();
+    for (const season of new Set(videos.map(v => v.season))) {
+      addOption($('season'), season, season === 0 ? 'Specials' : 'Season ' + season);
+    }
+    if (videos.some(v => v.season === 1)) $('season').value = '1';
+    $('episodes').hidden = false;
+    updateEpisodes();
+  } catch (e) {
+    if (seq !== detailSeq) return;
+    lookupMessage(errorText(e), true);
+    setRetry('lookupRetry', () => selectMedia(item), 'Retry episodes');
+  }
+}
 function updateEpisodes(){$('episode').replaceChildren();for(const v of videos.filter(v=>v.season===Number($('season').value)))addOption($('episode'),v.episode,`${v.episode}. ${v.title||v.name||'Episode '+v.episode}`);loadEpisode()}
 function loadEpisode(){if(selected&&$('episode').value!=='')loadStreams(`${selected.id}:${$('season').value}:${$('episode').value}`)}$('season').onchange=updateEpisodes;$('episode').onchange=loadEpisode;
 function parseRelease(stream) {
@@ -66,7 +199,117 @@ function parseStreams(streams) {
   }
   return [...unique.values()];
 }
-async function loadStreams(id){const seq=++streamSeq;releases=[];$('torrentResults').replaceChildren();$('filters').hidden=true;status('torrentStatus','Looking up torrents…');try{const result=await json(`${T}/stream/${selected.type}/${id}.json`);if(seq!==streamSeq)return;releases=parseStreams(result?.streams);$('filters').hidden=!releases.length;renderReleases()}catch(e){if(seq===streamSeq)status('torrentStatus',errorText(e),true)}}
-function renderReleases(){const q=$('quality').value, needle=$('releaseFilter').value.trim().toLowerCase();const items=releases.filter(r=>(q==='all'||r.quality===q)&&r.raw.toLowerCase().includes(needle));const sort=$('sort').value;const compare=(a,b,field,dir)=>a[field]==null?(b[field]==null?0:1):b[field]==null?-1:dir*(a[field]-b[field]);if(sort==='seeds')items.sort((a,b)=>compare(a,b,'seeds',-1));if(sort==='quality')items.sort((a,b)=>(parseInt(b.quality)||0)-(parseInt(a.quality)||0));if(sort==='small'||sort==='large')items.sort((a,b)=>compare(a,b,'sizeBytes',sort==='small'?1:-1));status('torrentStatus',releases.length?`${items.length} of ${releases.length} unique torrents${items.length?'': ' — no matches for these filters'}.`:'No magnet-compatible torrents returned for this title.');const root=$('torrentResults');root.replaceChildren();for(const r of items){const row=el('article',undefined,'torrent'), info=el('div');info.append(el('span',r.quality,'pill'),el('span',r.size||'Size unknown','pill'),el('span',r.seeds==null?'Seeds unknown':`${r.seeds} seeds`,'pill'),el('div',r.raw||r.name,'name'));if(Number.isInteger(r.fileIdx))info.append(el('div',`File index ${r.fileIdx} · Magnet opens the entire torrent`,'sub'));const actions=el('div',undefined,'actions'),copy=el('button','Copy magnet');copy.type='button';copy.onclick=async()=>{try{await navigator.clipboard.writeText(r.magnet);copy.textContent='Copied!';setTimeout(()=>copy.textContent='Copy magnet',1500)}catch{window.prompt('Copy this magnet link:',r.magnet)}};const open=el('a','Open client','action');open.href=r.magnet;actions.append(copy,open);row.append(info,actions);root.append(row)}}
-$('quality').onchange=renderReleases;$('sort').onchange=renderReleases;$('releaseFilter').oninput=renderReleases;
+const pageSize = 25;
+let filteredReleases = [];
+let visibleCount = 0;
+
+async function loadStreams(id) {
+  const seq = ++streamSeq;
+  const type = selected.type;
+  releases = [];
+  clearResultDisplay();
+  setRetry('lookupRetry', null);
+  lookupMessage('Looking up torrents…');
+  try {
+    const result = await json(T + '/stream/' + type + '/' + id + '.json');
+    if (seq !== streamSeq) return;
+    releases = parseStreams(result?.streams);
+    lookupMessage('');
+    if (!releases.length) {
+      lookupMessage('No magnet-compatible torrents returned for this title.');
+      return;
+    }
+    $('filters').hidden = false;
+    $('resultsTools').hidden = false;
+    renderReleases();
+  } catch (e) {
+    if (seq !== streamSeq) return;
+    lookupMessage(errorText(e), true);
+    setRetry('lookupRetry', () => {
+      $('selectedTitle').focus({preventScroll:true});
+      loadStreams(id);
+    },'Retry torrents');
+  }
+}
+
+function releaseCard(r) {
+  const row = el('article', undefined, 'torrent');
+  const info = el('div');
+  const name = el('h3', r.name, 'release-title');
+  name.tabIndex = -1;
+  info.append(name,
+    el('span', r.quality === 'Unknown' ? 'Quality unknown' : r.quality, 'pill'),
+    el('span', r.seeds == null ? 'Seeds unknown' : r.seeds + ' seeds', 'pill'),
+    el('span', r.size || 'Size unknown', 'pill'));
+  if (r.raw && r.raw !== r.name) {
+    const details = el('details', undefined, 'release-details');
+    details.append(el('summary', 'Release details'), el('div', r.raw, 'name'));
+    info.append(details);
+  }
+  if (Number.isInteger(r.fileIdx)) {
+    info.append(el('div', 'File ' + (r.fileIdx + 1) + ' · Magnet opens the entire torrent', 'sub'));
+  }
+  const actions = el('div', undefined, 'actions');
+  const copy = el('button', 'Copy magnet', 'primary');
+  copy.type = 'button';
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(r.magnet);
+      copy.textContent = 'Copied!';
+      $('copyStatus').textContent = 'Magnet link copied.';
+      setTimeout(() => {
+        copy.textContent = 'Copy magnet';
+        if ($('copyStatus').textContent === 'Magnet link copied.') $('copyStatus').textContent = '';
+      }, 1500);
+    } catch {
+      window.prompt('Copy this magnet link:', r.magnet);
+    }
+  };
+  const open = el('a', 'Open client', 'action');
+  open.href = r.magnet;
+  actions.append(copy, open);
+  row.append(info, actions);
+  return row;
+}
+
+function showNextPage(focusFirst = false) {
+  const next = filteredReleases.slice(visibleCount, visibleCount + pageSize);
+  const cards = next.map(releaseCard);
+  $('torrentResults').append(...cards);
+  visibleCount += cards.length;
+  const remaining = filteredReleases.length - visibleCount;
+  $('showMore').hidden = remaining <= 0;
+  $('showMore').textContent = remaining > 0 ? 'Show ' + Math.min(pageSize, remaining) + ' more' : 'Show more';
+  status('torrentStatus', filteredReleases.length
+    ? 'Showing ' + visibleCount + ' of ' + filteredReleases.length + ' matching releases' + (filteredReleases.length !== releases.length ? ' (' + releases.length + ' total)' : '') + '.'
+    : 'No releases match these filters.');
+  if (focusFirst && cards.length) cards[0].querySelector('h3').focus();
+}
+
+function renderReleases() {
+  const q = $('quality').value;
+  const needle = $('releaseFilter').value.trim().toLowerCase();
+  $('clearFilters').hidden = q === 'all' && !needle;
+  filteredReleases = releases.filter(r => (q === 'all' || r.quality === q) && r.raw.toLowerCase().includes(needle));
+  const sort = $('sort').value;
+  const compare = (a,b,field,dir) => a[field] == null ? (b[field] == null ? 0 : 1) : b[field] == null ? -1 : dir*(a[field]-b[field]);
+  if (sort === 'seeds') filteredReleases.sort((a,b) => compare(a,b,'seeds',-1));
+  if (sort === 'quality') filteredReleases.sort((a,b) => (parseInt(b.quality)||0)-(parseInt(a.quality)||0));
+  if (sort === 'small' || sort === 'large') {
+    filteredReleases.sort((a,b) => compare(a,b,'sizeBytes',sort === 'small' ? 1 : -1));
+  }
+  visibleCount = 0;
+  $('torrentResults').replaceChildren();
+  showNextPage();
+}
+$('quality').onchange = renderReleases;
+$('sort').onchange = renderReleases;
+$('releaseFilter').oninput = renderReleases;
+$('clearFilters').onclick = () => {
+  $('quality').value = 'all';
+  $('releaseFilter').value = '';
+  $('releaseFilter').focus({preventScroll:true});
+  renderReleases();
+};
+$('showMore').onclick = () => showNextPage(true);
 </script></body></html>
