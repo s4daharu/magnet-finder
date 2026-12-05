@@ -31,8 +31,9 @@
   #filters label{flex-basis:100px}
   #filters input{flex-basis:145px}
   .torrent .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px) and (min-height:581px){
   #resultsTools{position:sticky;top:0;z-index:1;background:var(--panel);padding:4px 0;border-bottom:1px solid var(--line)}
-  .torrent{scroll-margin-top:170px}
 }
 </style></head>
 <body><main><header><span class="logo" aria-hidden="true">M</span><strong>Magnet Finder</strong><small>Cinemeta × Torrentio</small></header>
@@ -45,13 +46,79 @@
 <script>
 'use strict';
 const C='https://v3-cinemeta.strem.io', T='https://torrentio.strem.fun';
-const $=id=>document.getElementById(id); const validId=id=>/^tt\d+$/.test(id); let searchSeq=0, detailSeq=0, streamSeq=0, selected=null, videos=[], releases=[];
+const $=id=>document.getElementById(id); const validId=id=>/^tt(?=[0-9]*[1-9])[0-9]+$/.test(id); let searchSeq=0, detailSeq=0, streamSeq=0, selected=null, videos=[], releases=[];
 function status(id,message,error=false){$(id).textContent=message;$(id).classList.toggle('error',error)}
 function el(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node}
-async function json(url){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),20000);try{const r=await fetch(url,{signal:controller.signal,credentials:'omit'});if(!r.ok)throw Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(timeout)}}
+const cleanText = value => typeof value === 'string' ? value.trim() : '';
+const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+function providerArray(value) {
+  if (!Array.isArray(value)) throw Error('Unexpected provider response. Please retry.');
+  return value;
+}
+async function json(url, {notFoundIsEmpty = false} = {}) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  try {
+    const response = await fetch(url, {signal:controller.signal, credentials:'omit'});
+    if (notFoundIsEmpty && response.status === 404) return {};
+    if (!response.ok) throw Error('HTTP ' + response.status);
+    return await response.json();
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 function errorText(e){return e.name==='AbortError'?'Request timed out. Please retry.':e instanceof TypeError?'Network request failed. The service may be down, blocked, or rejecting cross-origin browser requests.':'Request failed: '+e.message}
 function addOption(select,value,label){const o=el('option',label);o.value=value;select.append(o)}
-function renderMedia(items){$('mediaResults').replaceChildren();for(const item of items){const button=el('button',undefined,'media');button.type='button';let url;try{url=new URL(item.poster);if(url.protocol!=='https:')url=null}catch{}if(url){const img=el('img');img.src=url.href;img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>img.replaceWith(el('div','No poster','placeholder'));button.append(img)}else button.append(el('div','No poster','placeholder'));const label=el('span',undefined,'label');label.append(el('strong',item.name||item.id),el('span',`${item.year||item.releaseInfo||''} · ${item.type==='series'?'TV show':'Movie'}`,'sub'));button.append(label);button.onclick=()=>selectMedia(item);$('mediaResults').append(button)}}
+function readMedia(response, type, id) {
+  if (!isRecord(response)) throw Error('Unexpected provider response. Please retry.');
+  // Cinemeta may return an empty object for another media type or an
+  // ID-only placeholder for an unknown title.
+  const entries = id ? [response.meta] : providerArray(response.metas);
+  const titles = new Map();
+  for (const row of entries) {
+    if (!isRecord(row) || typeof row.id !== 'string' || !validId(row.id)) continue;
+    if (row.type != null && row.type !== type) continue;
+    if (id && (row.id !== id || (row.imdb_id != null && row.imdb_id !== id))) continue;
+    const name = cleanText(row.name);
+    if ((id && (!name || name === id)) || titles.has(row.id)) continue;
+    titles.set(row.id, {
+      id: row.id, type, name: name || row.id, poster: cleanText(row.poster),
+      year: cleanText(row.year) || cleanText(row.releaseInfo) ||
+        (Number.isSafeInteger(row.year) && row.year > 0 ? String(row.year) : ''),
+    });
+  }
+  return [...titles.values()];
+}
+function renderMedia(items) {
+  $('mediaResults').replaceChildren();
+  for (const item of items) {
+    const button = el('button', undefined, 'media');
+    button.type = 'button';
+    let url;
+    try {
+      url = new URL(item.poster);
+      if (url.protocol !== 'https:') url = null;
+    } catch {}
+    if (url) {
+      const img = el('img');
+      img.src = url.href;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      img.onerror = () => img.replaceWith(el('div', 'No poster', 'placeholder'));
+      button.append(img);
+    } else {
+      button.append(el('div', 'No poster', 'placeholder'));
+    }
+    const label = el('span', undefined, 'label');
+    const mediaType = item.type === 'series' ? 'TV show' : 'Movie';
+    label.append(el('strong', item.name),
+      el('span', item.year ? item.year + ' · ' + mediaType : mediaType, 'sub'));
+    button.append(label);
+    button.onclick = () => selectMedia(item);
+    $('mediaResults').append(button);
+  }
+}
 function setRetry(buttonId, retry, label) {
   const button = $(buttonId);
   button.onclick = retry;
@@ -79,9 +146,17 @@ async function searchMedia(q, mediaType) {
   ++streamSeq;
   selected = null;
   $('detail').hidden = true;
+  clearResultDisplay();
   $('mediaResults').replaceChildren();
   setRetry('searchRetry', null);
   setRetry('lookupRetry', null);
+  if (/^tt[0-9]+$/i.test(q)) {
+    q = q.toLowerCase();
+    if (!validId(q)) {
+      status('searchStatus', 'Enter a valid IMDb title ID.', true);
+      return;
+    }
+  }
   status('searchStatus', 'Searching…');
   const types = mediaType === 'all' ? ['movie', 'series'] : [mediaType];
   const direct = validId(q);
@@ -89,10 +164,8 @@ async function searchMedia(q, mediaType) {
     const resource = direct
       ? C + '/meta/' + type + '/' + q + '.json'
       : C + '/catalog/' + type + '/top/search=' + encodeURIComponent(q) + '.json';
-    const response = await json(resource);
-    const items = direct ? [response?.meta] : response?.metas;
-    return (Array.isArray(items) ? items : [])
-      .filter(x => x && typeof x.id === 'string' && validId(x.id)).map(x => ({...x, type}));
+    const response = await json(resource, {notFoundIsEmpty: direct});
+    return readMedia(response, type, direct ? q : null);
   });
   const settled = await Promise.allSettled(requests);
   if (seq !== searchSeq) return;
@@ -100,7 +173,7 @@ async function searchMedia(q, mediaType) {
   const errors = settled.filter(r => r.status === 'rejected');
   renderMedia(items);
   if (items.length) {
-    status('searchStatus', items.length + ' titles found. Select one below.' + (errors.length ? ' Some searches failed.' : ''));
+    status('searchStatus', (items.length === 1 ? '1 title found.' : items.length + ' titles found.') + ' Select below.' + (errors.length ? ' Some searches failed.' : ''));
   } else {
     status('searchStatus', errors.length ? errorText(errors[0].reason) : 'No titles found. Try another search.', !!errors.length);
   }
@@ -136,10 +209,10 @@ async function selectMedia(item) {
   try {
     const data = await json(C + '/meta/series/' + item.id + '.json');
     if (seq !== detailSeq) return;
-    const items = data?.meta?.videos;
-    videos = (Array.isArray(items) ? items : [])
-      .filter(v => v && Number.isInteger(v.season) && Number.isInteger(v.episode) && v.season >= 0 && v.episode >= 0)
-      .sort((a,b) => a.season-b.season || a.episode-b.episode);
+    if (!isRecord(data) || (data.meta != null && !isRecord(data.meta))) {
+      throw Error('Unexpected provider response. Please retry.');
+    }
+    videos = readEpisodes(data.meta?.videos);
     if (!videos.length) {
       lookupMessage('No episode metadata available.');
       return;
@@ -148,7 +221,8 @@ async function selectMedia(item) {
     for (const season of new Set(videos.map(v => v.season))) {
       addOption($('season'), season, season === 0 ? 'Specials' : 'Season ' + season);
     }
-    if (videos.some(v => v.season === 1)) $('season').value = '1';
+    const firstRegular = videos.find(v => v.season > 0);
+    if (firstRegular) $('season').value = String(firstRegular.season);
     $('episodes').hidden = false;
     updateEpisodes();
   } catch (e) {
@@ -157,8 +231,33 @@ async function selectMedia(item) {
     setRetry('lookupRetry', () => selectMedia(item), 'Retry episodes');
   }
 }
-function updateEpisodes(){$('episode').replaceChildren();for(const v of videos.filter(v=>v.season===Number($('season').value)))addOption($('episode'),v.episode,`${v.episode}. ${v.title||v.name||'Episode '+v.episode}`);loadEpisode()}
-function loadEpisode(){if(selected&&$('episode').value!=='')loadStreams(`${selected.id}:${$('season').value}:${$('episode').value}`)}$('season').onchange=updateEpisodes;$('episode').onchange=loadEpisode;
+function readEpisodes(items) {
+  const episodes = new Map();
+  for (const row of items == null ? [] : providerArray(items)) {
+    if (!isRecord(row) || !Number.isSafeInteger(row.season) || row.season < 0 ||
+      !Number.isSafeInteger(row.episode) || row.episode < 0) continue;
+    const key = row.season + ':' + row.episode;
+    const title = cleanText(row.title) || cleanText(row.name);
+    if (!episodes.has(key) || (!episodes.get(key).title && title)) {
+      episodes.set(key, {season: row.season, episode: row.episode, title});
+    }
+  }
+  return [...episodes.values()].sort((a,b) => a.season-b.season || a.episode-b.episode);
+}
+function updateEpisodes() {
+  $('episode').replaceChildren();
+  for (const v of videos.filter(v => v.season === Number($('season').value))) {
+    addOption($('episode'), v.episode, v.title ? v.episode + '. ' + v.title : 'Episode ' + v.episode);
+  }
+  loadEpisode();
+}
+function loadEpisode() {
+  if (selected && $('episode').value !== '') {
+    loadStreams(selected.id + ':' + $('season').value + ':' + $('episode').value);
+  }
+}
+$('season').onchange = updateEpisodes;
+$('episode').onchange = loadEpisode;
 function parseRelease(stream) {
   if (!stream || typeof stream !== 'object' || Array.isArray(stream)) return null;
   if (typeof stream.infoHash !== 'string' || !/^[a-f0-9]{40}$/i.test(stream.infoHash)) return null;
@@ -202,6 +301,7 @@ function parseStreams(streams) {
 const pageSize = 25;
 let filteredReleases = [];
 let visibleCount = 0;
+let copySequence = 0;
 
 async function loadStreams(id) {
   const seq = ++streamSeq;
@@ -213,7 +313,7 @@ async function loadStreams(id) {
   try {
     const result = await json(T + '/stream/' + type + '/' + id + '.json');
     if (seq !== streamSeq) return;
-    releases = parseStreams(result?.streams);
+    releases = parseStreams(providerArray(result?.streams));
     lookupMessage('');
     if (!releases.length) {
       lookupMessage('No magnet-compatible torrents returned for this title.');
@@ -253,16 +353,21 @@ function releaseCard(r) {
   const copy = el('button', 'Copy magnet', 'primary');
   copy.type = 'button';
   copy.onclick = async () => {
+    const attempt = ++copySequence;
+    const isCurrent = () => copy.isConnected && attempt === copySequence;
+    $('copyStatus').textContent = '';
     try {
       await navigator.clipboard.writeText(r.magnet);
+      if (!isCurrent()) return;
       copy.textContent = 'Copied!';
       $('copyStatus').textContent = 'Magnet link copied.';
       setTimeout(() => {
-        copy.textContent = 'Copy magnet';
-        if ($('copyStatus').textContent === 'Magnet link copied.') $('copyStatus').textContent = '';
+        if (copy.dataset.copyAttempt === String(attempt)) copy.textContent = 'Copy magnet';
+        if (isCurrent()) $('copyStatus').textContent = '';
       }, 1500);
+      copy.dataset.copyAttempt = String(attempt);
     } catch {
-      window.prompt('Copy this magnet link:', r.magnet);
+      if (isCurrent()) window.prompt('Copy this magnet link:', r.magnet);
     }
   };
   const open = el('a', 'Open client', 'action');
@@ -283,7 +388,14 @@ function showNextPage(focusFirst = false) {
   status('torrentStatus', filteredReleases.length
     ? 'Showing ' + visibleCount + ' of ' + filteredReleases.length + ' matching releases' + (filteredReleases.length !== releases.length ? ' (' + releases.length + ' total)' : '') + '.'
     : 'No releases match these filters.');
-  if (focusFirst && cards.length) cards[0].querySelector('h3').focus();
+  if (focusFirst && cards.length) {
+    const title = cards[0].querySelector('h3');
+    const tools = $('resultsTools');
+    const stickyHeight = getComputedStyle(tools).position === 'sticky' ? tools.offsetHeight : 0;
+    title.style.scrollMarginTop = (stickyHeight + 8) + 'px';
+    title.scrollIntoView({block:'start'});
+    title.focus({preventScroll:true});
+  }
 }
 
 function renderReleases() {
@@ -299,6 +411,7 @@ function renderReleases() {
     filteredReleases.sort((a,b) => compare(a,b,'sizeBytes',sort === 'small' ? 1 : -1));
   }
   visibleCount = 0;
+  $('copyStatus').textContent = '';
   $('torrentResults').replaceChildren();
   showNextPage();
 }

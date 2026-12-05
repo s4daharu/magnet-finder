@@ -1,0 +1,99 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const {join} = require('node:path');
+const {test} = require('node:test');
+const {runInNewContext} = require('node:vm');
+
+const html = readFileSync(join(__dirname, '..', 'index.html'), 'utf8');
+const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+
+function fixture(fetch) {
+  const nodes = new Map();
+  const makeNode = () => ({
+    hidden: true, textContent: '', children: [], classList: {toggle() {}},
+    addEventListener() {}, append(...items) {this.children.push(...items);},
+    replaceChildren() {this.children = [];},
+  });
+  const get = id => {
+    if (!nodes.has(id)) nodes.set(id, makeNode());
+    return nodes.get(id);
+  };
+  const app = runInNewContext(script + '\n({searchMedia, readMedia, readEpisodes, parseStreams, providerArray})', {
+    document: {getElementById: get, createElement: makeNode},
+    fetch, setTimeout, clearTimeout, AbortController, URL, URLSearchParams,
+  });
+  return {app, get};
+}
+
+const plain = data => JSON.parse(JSON.stringify(data));
+
+test('rejects all-zero IMDb IDs without a provider request', async () => {
+  const {app, get} = fixture(() => assert.fail('unexpected provider request'));
+  await app.searchMedia('TT0000000', 'all');
+  assert.match(get('searchStatus').textContent, /valid IMDb/);
+  assert.equal(get('mediaResults').children.length, 0);
+});
+
+test('valid IMDb lookups accept mixed case and ignore a wrong-type 404', async () => {
+  const paths = [];
+  const {app, get} = fixture(async url => {
+    paths.push(new URL(url).pathname);
+    return url.includes('/series/')
+      ? {status: 404, ok: false}
+      : {status: 200, ok: true, json: async () => ({meta: {id:'tt1234567', name:'Fixture'}})};
+  });
+  await app.searchMedia('TT1234567', 'all');
+  assert.deepEqual(paths, ['/meta/movie/tt1234567.json', '/meta/series/tt1234567.json']);
+  assert.match(get('searchStatus').textContent, /^1 title found/);
+  assert.equal(get('searchRetry').hidden, true);
+});
+
+test('ID-only placeholders and mismatched metadata are not titles', () => {
+  const {app} = fixture();
+  const id = 'tt1234567';
+  for (const meta of [{id}, {id, name:id}, {id, name:'Wrong type', type:'series'},
+    {id:'tt7654321', name:'Wrong ID'}, {id, imdb_id:'tt7654321', name:'Wrong alias'}]) {
+    assert.equal(app.readMedia({meta}, 'movie', id).length, 0);
+  }
+});
+
+test('catalog deduplication keeps display fields primitive', () => {
+  const {app} = fixture();
+  const id = 'tt1234567';
+  const bogusText = {toString:'not a function'};
+  const rows = app.readMedia({metas:[null, {id, name:bogusText, poster:bogusText, year:bogusText},
+    {id, name:'Duplicate'}]}, 'movie', null);
+  assert.deepEqual(plain(rows), [{id, type:'movie', name:id, poster:'', year:''}]);
+});
+
+test('episode choices ignore invalid numbers, sort, and retain a useful title for duplicates', () => {
+  const {app} = fixture();
+  const rows = [{season:2, episode:1}, {season:0, episode:1, title:'Special'},
+    {season:2, episode:1, name:'Named episode'}, {season:-1, episode:2},
+    {season:2, episode:Number.MAX_VALUE}];
+  assert.deepEqual(plain(app.readEpisodes(rows)), [
+    {season:0, episode:1, title:'Special'}, {season:2, episode:1, title:'Named episode'},
+  ]);
+});
+
+test('malformed lists differ from empty lists; stream rows are normalized and deduplicated', () => {
+  const {app} = fixture();
+  assert.throws(() => app.providerArray({}), /Unexpected provider response/);
+  assert.throws(() => app.readEpisodes('broken'), /Unexpected provider response/);
+  assert.equal(app.providerArray([]).length, 0);
+  const hash = 'ab'.repeat(20);
+  const releases = app.parseStreams([null, {infoHash:'invalid'}, {
+    infoHash:hash.toUpperCase(), title:'Fixture 1080p 1 GiB seeders: 12',
+    sources:['tracker:udp://example.invalid:1/announce', 'tracker:javascript://invalid'],
+  }, {infoHash:hash}]);
+  assert.equal(releases.length, 1);
+  const release = releases[0];
+  assert.equal(release.hash, hash);
+  assert.equal(release.sizeBytes, 1024 ** 3);
+  assert.equal(release.seeds, 12);
+  assert.equal(release.quality, '1080p');
+  assert.match(release.magnet, /tr=udp%3A%2F%2Fexample.invalid/);
+  assert.doesNotMatch(release.magnet, /javascript/);
+});
