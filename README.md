@@ -12,6 +12,9 @@ For local development, run `python -m http.server 8000` in this folder, then vis
 
 Run the synthetic regression tests with `node --test tests/smoke.cjs` (Node.js 20+). Tests make no live provider requests. They exercise provider parsing, filter boundaries, saved titles, refresh recovery, and cancellation with synthetic browser fixtures.
 
+## Layout
+Mobile uses a single column with a sticky sort/filter bar and a bottom-sheet filter dialog. Desktop (900px+) shows a poster grid on search and a two-column title view: a sticky sidebar (title, save, episodes, refresh) beside the release list. Seed counts carry a colour dot (20+ green, 3+ amber, under 3 red).
+
 ## Release workspace
 Select a compact title row to focus on its releases, or **Change title** to return to the previous search. On TV titles, **Previous episode** and **Next episode** span available seasons without resetting sort or applied filters.
 
