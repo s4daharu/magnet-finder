@@ -9,22 +9,27 @@ const {runInNewContext} = require('node:vm');
 const html = readFileSync(join(__dirname, '..', 'index.html'), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
-function fixture(fetch) {
+function fixture(fetch, initialStorage = {}) {
+  const storage = new Map(Object.entries(initialStorage));
   const nodes = new Map();
-  const makeNode = () => ({
-    hidden: true, textContent: '', children: [], classList: {toggle() {}},
-    addEventListener() {}, append(...items) {this.children.push(...items);},
-    replaceChildren() {this.children = [];},
+  const makeNode = tag => ({
+    tagName: String(tag || '').toUpperCase(), hidden: true, textContent: '', children: [], value:'', attributes:{}, dataset:{}, isConnected:true,
+    classList: {toggle() {}}, handlers:{}, addEventListener(name,fn) {this.handlers[name]=fn;},
+    append(...items) {this.children.push(...items); if (this.children.length && items[0]?.tagName === 'OPTION' && this.value === '') this.value=String(items[0].value);},
+    replaceChildren() {this.children = []; this.value='';}, setAttribute(k,v){this.attributes[k]=v;}, removeAttribute(k){delete this.attributes[k];},
+    focus(){this.focused=true;}, scrollIntoView(){}, querySelector(){return this.children[0]?.children[0] || null;},
+    showModal(){this.open=true;}, close(){this.open=false;},
   });
   const get = id => {
     if (!nodes.has(id)) nodes.set(id, makeNode());
     return nodes.get(id);
   };
-  const app = runInNewContext(script + '\n({searchMedia, readMedia, readEpisodes, parseStreams, providerArray, filterReleases, episodeIndex, normalizeQuery, normalizeSaved, defaultFilters})', {
-    document: {getElementById: get, createElement: makeNode},
-    fetch, setTimeout, clearTimeout, AbortController, URL, URLSearchParams,
+  const app = runInNewContext(script + '\n({searchMedia, readMedia, readEpisodes, parseStreams, providerArray, filterReleases, episodeIndex, normalizeQuery, normalizeSaved, defaultFilters, selectMedia, loadStreams, parseRelease, readSaved})', {
+    document: {getElementById: get, createElement: makeNode, documentElement:{dataset:{}}},
+    localStorage:{getItem:k=>storage.get(k) ?? null,setItem:(k,v)=>storage.set(k,v)},
+    matchMedia:()=>({matches:true}), fetch, setTimeout, clearTimeout, AbortController, URL, URLSearchParams,
   });
-  return {app, get};
+  return {app, get, storage};
 }
 
 const plain = data => JSON.parse(JSON.stringify(data));
@@ -142,4 +147,85 @@ test('minimum seed count is inclusive and excludes unknown counts only when appl
   assert.deepEqual(plain(app.filterReleases(rows,{...app.defaultFilters(),minSeeds:5},'seeds')).map(r=>r.seeds),[12,5]);
   assert.equal(app.filterReleases(rows,{...app.defaultFilters(),minSeeds:0},'provider').length,4);
   assert.equal(app.filterReleases(rows,app.defaultFilters(),'provider').length,5);
+});
+
+const response = data => ({ok:true,status:200,json:async()=>data});
+const item = {id:'tt1234567',name:'Fixture',type:'movie',year:'2020',poster:''};
+test('empty or unsupported URL searches do not disclose input to a provider', async () => {
+  const {app,get} = fixture(()=>assert.fail('unexpected provider request'));
+  await app.searchMedia('   ','all');
+  assert.match(get('searchStatus').textContent,/Enter a title/);
+  await app.searchMedia('https://imdb.com.evil.invalid/title/tt1234567/','all');
+  assert.match(get('searchStatus').textContent,/IMDb title link/);
+  assert.equal(app.normalizeQuery('www.imdb.com/title/tt1234567/'),'tt1234567');
+});
+test('refresh remains available after empty results and a successful refresh renders releases', async () => {
+  let calls=0;
+  const {app,get} = fixture(async()=>response({streams:++calls===1?[]:[{infoHash:'ab'.repeat(20),title:'Fixture'}]}));
+  await app.selectMedia(item);
+  assert.equal(get('refreshTools').hidden,false);
+  assert.equal(get('resultsTools').hidden,true);
+  assert.equal(get('refreshReleases').attributes['aria-disabled'],'false');
+  await get('refreshReleases').onclick();
+  assert.equal(calls,2);
+  assert.equal(get('resultsTools').hidden,false);
+  assert.equal(get('torrentResults').children.length,1);
+});
+test('a superseded search is aborted and cannot overwrite newer results', async () => {
+  let oldSignal,finish;
+  const {app,get} = fixture(async(url,{signal})=>{
+    if(url.includes('old')) {oldSignal=signal;return new Promise(resolve=>{finish=resolve;});}
+    return response({metas:[{id:'tt1234567',name:'New'}]});
+  });
+  const first=app.searchMedia('old','movie');
+  await app.searchMedia('new','movie');
+  assert.equal(oldSignal.aborted,true);
+  finish(response({metas:[]}));
+  await first;
+  assert.match(get('searchStatus').textContent,/1 title found/);
+});
+test('leaving a title aborts its pending stream request and clears refresh state', async()=>{
+  let signal,finish;
+  const {app,get}=fixture(async(url,opts)=>{signal=opts.signal;return new Promise(resolve=>{finish=resolve;});});
+  const pending=app.selectMedia(item);
+  get('changeTitle').onclick();
+  assert.equal(signal.aborted,true);
+  finish(response({streams:[{infoHash:'ab'.repeat(20)}]}));
+  await pending;
+  assert.equal(get('refreshTools').hidden,true);
+  assert.equal(get('resultsTools').hidden,true);
+});
+test('mismatched series metadata fails without requesting unrelated streams',async()=>{
+  let calls=0;
+  const {app,get}=fixture(async()=>{calls++;return response({meta:{id:'tt9999999',videos:[{season:1,episode:1}]}});});
+  await app.selectMedia({...item,type:'series'});
+  assert.equal(calls,1);
+  assert.equal(get('lookupRetry').hidden,false);
+  assert.match(get('lookupStatus').textContent,/Unexpected provider response/);
+});
+test('saved title toggles persist and removal preserves search status',async()=>{
+  const {app,get,storage}=fixture(async()=>response({streams:[]}));
+  await app.selectMedia(item);
+  get('saveTitle').onclick();
+  assert.equal(app.readSaved().length,1);
+  assert.equal(get('saveTitle').attributes['aria-pressed'],'true');
+  get('changeTitle').onclick();
+  get('searchStatus').textContent='2 titles found.';
+  get('savedList').children[0].children[1].onclick();
+  assert.equal(get('searchStatus').textContent,'2 titles found.');
+  assert.equal(app.readSaved().length,0);
+  assert.equal(storage.get('magnet-finder.saved.v1'),'[]');
+});
+test('grouped sizes parse accurately and malformed fractional seed counts stay unknown',()=>{
+  const {app}=fixture();
+  const r=app.parseRelease({infoHash:'ab'.repeat(20),title:'Fixture 1,024 MB seeders: 1,234',sources:['tracker:udp://example.invalid:1/announce','tracker:udp://example.invalid:1/announce']});
+  assert.equal(r.sizeBytes,1024e6);
+  assert.equal(r.seeds,1234);
+  assert.equal((r.magnet.match(/&tr=/g)||[]).length,1);
+  assert.equal(app.parseRelease({infoHash:'ab'.repeat(20),title:'Fixture seeders: 12.5'}).seeds,null);
+});
+test('every referenced DOM ID exists and all HTML IDs are unique',()=>{
+  const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+  assert.equal(new Set(ids).size,ids.length);
+  for (const match of script.matchAll(/\$\('([^']+)'\)/g)) assert.equal(ids.includes(match[1]),true);
 });

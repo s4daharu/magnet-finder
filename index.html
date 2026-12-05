@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
+<meta name="referrer" content="no-referrer">
 <title>Magnet Finder</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1019;--panel:#141d2c;--surface:#182437;--line:#334156;--muted:#acb9cc;--accent:#a6f1d4;--text:#eff5fb}
@@ -28,7 +29,7 @@ button,input,select,a.action{font:inherit;color:var(--text);background:var(--sur
 button,a.action{cursor:pointer;text-decoration:none}
 button:hover,a.action:hover{border-color:var(--accent)}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-button:disabled{opacity:.45;cursor:default}
+button:disabled,button[aria-disabled="true"]{opacity:.55;cursor:default}
 button.primary{background:var(--accent);color:#09241a;border-color:var(--accent);font-weight:750}
 input,select{min-width:0;max-width:100%}
 #searchForm{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
@@ -128,7 +129,10 @@ header small{margin-inline-start:0}
 .workspace-actions button{font-size:.85rem}
 .torrent{border:1px solid var(--line);border-radius:14px;padding:14px;margin:9px 0;background:var(--bg)}
 .torrent .actions{min-width:200px}
-#saveStatus,#searchHelp{margin-top:8px}
+#saveStatus,#savedStatus,#searchHelp{margin-top:8px}
+#selectedTitle:focus{outline:2px solid var(--accent);outline-offset:4px}
+.detail-actions button,.workspace-actions button{min-width:0;overflow-wrap:anywhere}
+@media(max-width:350px){header{gap:6px}.theme-control{margin-inline-start:0}.episode-actions{grid-template-columns:minmax(0,1fr)}.toolbar select{min-width:0}.actions{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:620px){.intro{padding:12px 0}.panel{padding:12px}#savedList{grid-template-columns:minmax(0,1fr)}.torrent .actions{min-width:0}.detail-actions{width:100%}.detail-actions button{flex:1}.theme-control span,header small{display:none}}
 @media(max-width:440px){#changeTitle{width:auto}#searchForm{padding:8px}.workspace-actions button{flex:1}.theme-control select{max-width:110px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
@@ -144,7 +148,7 @@ header small{margin-inline-start:0}
     <p id="searchStatus" class="status" role="status">Enter a title to get started.</p>
     <button id="searchRetry" type="button" hidden>Retry search</button>
     <div id="mediaResults" class="title-grid"></div>
-    <section id="savedSection" aria-labelledby="savedHeading"><div class="saved-head"><h2 id="savedHeading">Saved titles</h2><span id="savedCount" class="sub"></span></div><p id="savedEmpty" class="sub">Save a selected title to revisit it later. Saved titles stay on this device when local storage is available.</p><div id="savedList"></div></section>
+    <section id="savedSection" aria-labelledby="savedHeading"><div class="saved-head"><h2 id="savedHeading">Saved titles</h2><span id="savedCount" class="sub"></span></div><p id="savedEmpty" class="sub">Save a selected title to revisit it later. Saved titles stay on this device when local storage is available.</p><p id="savedStatus" class="sub" role="status"></p><div id="savedList"></div></section>
   </section>
   <section id="detail" class="panel" aria-labelledby="selectedTitle" hidden>
     <div class="detail-head"><div><div class="kicker">Selected title</div><h1 id="selectedTitle" tabindex="-1"></h1><p id="selectedMeta" class="sub"></p></div><div class="detail-actions"><button id="saveTitle" type="button" aria-pressed="false">Save title</button><button id="changeTitle" type="button">Change title</button></div></div><p id="saveStatus" class="sub" role="status"></p>
@@ -153,9 +157,10 @@ header small{margin-inline-start:0}
       <div class="episode-actions"><button id="previousEpisode" type="button">Previous episode</button><button id="nextEpisode" type="button">Next episode</button></div>
     </div>
     <p id="lookupStatus" class="status" role="status" hidden></p><button id="lookupRetry" type="button" hidden>Retry</button>
+    <div class="workspace-actions" id="refreshTools" hidden><button id="refreshReleases" type="button" aria-disabled="false">Refresh releases</button></div>
     <div id="resultsTools" class="results-layout" hidden>
       <div id="releaseToolbar" class="toolbar"><p id="torrentStatus" class="status" role="status"></p><label><span>Sort</span><select id="sort" aria-label="Sort releases"><option value="provider">Provider order</option><option value="seeds">Most seeders</option><option value="quality">Highest quality</option><option value="small">Smallest first</option><option value="large">Largest first</option></select></label><button id="openFilters" type="button" aria-haspopup="dialog">Filters</button></div>
-      <div class="workspace-actions"><button id="refreshReleases" type="button">Refresh releases</button><button id="resetFilters" type="button">Reset filters &amp; sort</button></div>
+      <div class="workspace-actions"><button id="resetFilters" type="button">Reset filters &amp; sort</button></div>
       <div class="presets" role="group" aria-label="Quick presets (replace current filters and sort)"><button type="button" class="preset" id="presetHd" aria-pressed="false">1080p under 3 GB</button><button type="button" class="preset" id="preset4k" aria-pressed="false">4K</button><button type="button" class="preset" id="presetSmall" aria-pressed="false">Smallest first</button></div>
       <div id="filterChips" class="chips" aria-label="Active filters" hidden></div>
       <div id="torrentResults"></div><button id="showMore" type="button" hidden>Show more</button>
@@ -174,12 +179,16 @@ header small{margin-inline-start:0}
       <div class="sheet-actions"><button id="clearDraft" type="button">Clear fields</button><button id="cancelFilters" type="button">Cancel</button><button type="submit" class="primary">Apply filters</button></div>
     </form>
   </dialog>
-  <footer>Searches go to Cinemeta and title IDs to Torrentio. Size and seed counts are provider-reported. Only access and share material you have permission to use. <a href="https://torrentio.strem.fun/configure" target="_blank" rel="noopener noreferrer">About Torrentio</a></footer>
+  <footer>Searches go to Cinemeta and title IDs to Torrentio. Poster images are requested from external image hosts. Saved titles and appearance are stored on this device. Size and seed counts are provider-reported. Only access and share material you have permission to use. <a href="https://torrentio.strem.fun/configure" target="_blank" rel="noopener noreferrer">About Torrentio</a></footer>
 </main>
 <script>
 'use strict';
 const C='https://v3-cinemeta.strem.io', T='https://torrentio.strem.fun';
 const $=id=>document.getElementById(id); const validId=id=>/^tt(?=[0-9]*[1-9])[0-9]+$/.test(id); let searchSeq=0, detailSeq=0, streamSeq=0, selected=null, videos=[], releases=[], titleOrigin=null;
+let searchRequest=null, detailRequest=null, streamRequest=null;
+function cancelSearch() { if (searchRequest) { searchRequest.abort(); searchRequest=null; ++searchSeq; status('searchStatus','Search cancelled. Submit to search again.'); } }
+function cancelDetail() { detailRequest?.abort(); detailRequest=null; streamRequest?.abort(); streamRequest=null; ++detailSeq; ++streamSeq; }
+
 function status(id,message,error=false){$(id).textContent=message;$(id).classList.toggle('error',error)}
 function el(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node}
 const cleanText = value => typeof value === 'string' ? value.trim() : '';
@@ -187,9 +196,10 @@ const isRecord = value => value !== null && typeof value === 'object' && !Array.
 
 function normalizeQuery(value) {
   const query = value.trim();
+  const candidate = /^(?:www\.|m\.)?imdb\.com\//i.test(query) ? 'https://' + query : query;
   if (/^tt[0-9]+$/i.test(query)) return query.toLowerCase();
   try {
-    const url = new URL(query);
+    const url = new URL(candidate);
     if (['http:', 'https:'].includes(url.protocol) &&
         ['imdb.com','www.imdb.com','m.imdb.com'].includes(url.hostname) &&
         !url.username && !url.password) {
@@ -241,8 +251,9 @@ function renderSaved() {
       savedTitles = savedTitles.filter(value => mediaKey(value) !== mediaKey(item));
       const persisted = writeLocal(storageKeys.saved,JSON.stringify(savedTitles));
       renderSaved();
-      status('searchStatus',persisted ? 'Removed saved title.' : 'Removed for this session only; device storage is unavailable.',!persisted);
-      $('query').focus({preventScroll:true});
+      status('savedStatus',persisted ? 'Removed saved title.' : 'Removed for this session only; device storage is unavailable.',!persisted);
+      const next = $('savedList').querySelector('button');
+      (next || $('query')).focus({preventScroll:true});
     };
     row.append(open,remove);
     list.append(row);
@@ -271,7 +282,9 @@ function applyTheme(value, persist = false) {
   const theme = ['system','dark','light'].includes(value) ? value : 'system';
   $('theme').value = theme;
   if (document.documentElement) document.documentElement.dataset.theme = theme;
-  if (persist) writeLocal(storageKeys.theme,theme);
+  if (persist && !writeLocal(storageKeys.theme,theme)) {
+    $('theme').title = 'Appearance changed for this session only; device storage is unavailable.';
+  } else $('theme').removeAttribute('title');
 }
 applyTheme(readLocal(storageKeys.theme));
 $('theme').onchange = () => applyTheme($('theme').value,true);
@@ -288,9 +301,12 @@ function providerArray(value) {
   if (!Array.isArray(value)) throw Error('Unexpected provider response. Please retry.');
   return value;
 }
-async function json(url, {notFoundIsEmpty = false} = {}) {
+async function json(url, {notFoundIsEmpty = false, signal} = {}) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 20000);
+  const cancel = () => controller.abort();
+  if (signal?.aborted) cancel();
+  else signal?.addEventListener('abort',cancel,{once:true});
+  const timeout = setTimeout(cancel, 20000);
   try {
     const response = await fetch(url, {signal:controller.signal, credentials:'omit'});
     if (notFoundIsEmpty && response.status === 404) return {};
@@ -298,6 +314,7 @@ async function json(url, {notFoundIsEmpty = false} = {}) {
     return await response.json();
   } finally {
     clearTimeout(timeout);
+    signal?.removeEventListener('abort',cancel);
   }
 }
 function errorText(e){return e.name==='AbortError'?'Request timed out. Please retry.':e instanceof TypeError?'Network request failed. The service may be down, blocked, or rejecting cross-origin browser requests.':'Request failed: '+e.message}
@@ -306,6 +323,7 @@ function readMedia(response, type, id) {
   if (!isRecord(response)) throw Error('Unexpected provider response. Please retry.');
   // Cinemeta may return an empty object for another media type or an
   // ID-only placeholder for an unknown title.
+  if (id && response.meta != null && !isRecord(response.meta)) throw Error('Unexpected provider response. Please retry.');
   const entries = id ? [response.meta] : providerArray(response.metas);
   const titles = new Map();
   for (const row of entries) {
@@ -330,7 +348,7 @@ function renderMedia(items) {
     let url;
     try {
       url = new URL(item.poster);
-      if (url.protocol !== 'https:') url = null;
+      if (url.protocol !== 'https:' || url.username || url.password) url = null;
     } catch {}
     if (url) {
       const img = el('img');
@@ -360,6 +378,11 @@ function setRetry(buttonId, retry, label) {
 }
 function clearResultDisplay() {
   $('resultsTools').hidden = true;
+  if (!streamRequest) $('refreshTools').hidden = true;
+  $('refreshReleases').setAttribute('aria-disabled','false');
+  currentStreamId = null;
+  filteredReleases = [];
+  visibleCount = 0;
   $('showMore').hidden = true;
   $('torrentStatus').textContent = '';
   $('torrentResults').replaceChildren();
@@ -371,14 +394,13 @@ function lookupMessage(message, error = false) {
 }
 $('searchForm').addEventListener('submit', event => {
   event.preventDefault();
-  const q = normalizeQuery($('query').value);
-  if (q) searchMedia(q, $('type').value);
+  searchMedia($('query').value, $('type').value);
 });
 async function searchMedia(q, mediaType) {
   q = normalizeQuery(q);
+  cancelSearch();
+  cancelDetail();
   const seq = ++searchSeq;
-  ++detailSeq;
-  ++streamSeq;
   selected = null;
   titleOrigin = null;
   $('detail').hidden = true;
@@ -387,6 +409,10 @@ async function searchMedia(q, mediaType) {
   $('mediaResults').replaceChildren();
   setRetry('searchRetry', null);
   setRetry('lookupRetry', null);
+  if (!q || q.length > 200) { status('searchStatus','Enter a title or IMDb ID (up to 200 characters).',true); return; }
+  if (/^(?:[a-z][a-z0-9+.-]*:\/\/|www\.|(?:m\.)?imdb\.com\/)/i.test(q)) {
+    status('searchStatus','Paste an IMDb title link or enter a title or IMDb ID.',true); return;
+  }
   if (/^tt[0-9]+$/i.test(q)) {
     q = q.toLowerCase();
     if (!validId(q)) {
@@ -395,17 +421,20 @@ async function searchMedia(q, mediaType) {
     }
   }
   status('searchStatus', 'Searching…');
+  const controller = new AbortController();
+  searchRequest = controller;
   const types = mediaType === 'all' ? ['movie', 'series'] : [mediaType];
   const direct = validId(q);
   const requests = types.map(async type => {
     const resource = direct
       ? C + '/meta/' + type + '/' + q + '.json'
       : C + '/catalog/' + type + '/top/search=' + encodeURIComponent(q) + '.json';
-    const response = await json(resource, {notFoundIsEmpty: direct});
+    const response = await json(resource, {notFoundIsEmpty: direct, signal:controller.signal});
     return readMedia(response, type, direct ? q : null);
   });
   const settled = await Promise.allSettled(requests);
   if (seq !== searchSeq) return;
+  searchRequest = null;
   const items = settled.flatMap(r => r.status === 'fulfilled' ? r.value : []);
   const errors = settled.filter(r => r.status === 'rejected');
   renderMedia(items);
@@ -422,8 +451,9 @@ async function searchMedia(q, mediaType) {
   });
 }
 async function selectMedia(item, origin = null) {
-  const seq = ++detailSeq;
-  ++streamSeq;
+  cancelSearch();
+  cancelDetail();
+  const seq = detailSeq;
   selected = item;
   updateSaveButton();
   status('saveStatus','');
@@ -442,19 +472,25 @@ async function selectMedia(item, origin = null) {
   clearResultDisplay();
   setRetry('lookupRetry', null);
   if (item.type === 'movie') {
-    loadStreams(item.id);
-    return;
+    return loadStreams(item.id);
   }
   lookupMessage('Loading episodes…');
+  const controller = new AbortController();
+  detailRequest = controller;
   try {
-    const data = await json(C + '/meta/series/' + item.id + '.json');
+    const data = await json(C + '/meta/series/' + item.id + '.json',{signal:controller.signal});
     if (seq !== detailSeq) return;
-    if (!isRecord(data) || (data.meta != null && !isRecord(data.meta))) {
+    detailRequest = null;
+    if (!isRecord(data) || (data.meta != null && (!isRecord(data.meta) ||
+        (data.meta.id != null && data.meta.id !== item.id) ||
+        (data.meta.imdb_id != null && data.meta.imdb_id !== item.id) ||
+        (data.meta.type != null && data.meta.type !== 'series')))) {
       throw Error('Unexpected provider response. Please retry.');
     }
     videos = readEpisodes(data.meta?.videos);
     if (!videos.length) {
       lookupMessage('No episode metadata available.');
+      setRetry('lookupRetry', () => selectMedia(item), 'Retry episodes');
       return;
     }
     $('season').replaceChildren();
@@ -467,13 +503,13 @@ async function selectMedia(item, origin = null) {
     updateEpisodes();
   } catch (e) {
     if (seq !== detailSeq) return;
+    detailRequest = null;
     lookupMessage(errorText(e), true);
     setRetry('lookupRetry', () => selectMedia(item), 'Retry episodes');
   }
 }
 $('changeTitle').onclick = () => {
-  ++detailSeq;
-  ++streamSeq;
+  cancelDetail();
   selected = null;
   $('detail').hidden = true;
   clearResultDisplay();
@@ -515,7 +551,7 @@ function loadEpisode() {
   const target = videos[index];
   $('previousEpisode').disabled = index <= 0;
   $('nextEpisode').disabled = index < 0 || index >= videos.length - 1;
-  if (selected && target) loadStreams(selected.id + ':' + target.season + ':' + target.episode);
+  if (selected && target) return loadStreams(selected.id + ':' + target.season + ':' + target.episode);
 }
 function stepEpisode(delta, control) {
   const index = currentEpisodeIndex();
@@ -541,23 +577,25 @@ function parseRelease(stream) {
   const raw = [provider, title, text(stream.description), filename].filter(Boolean).join('\n');
   const resolution = raw.match(/\b(2160|1080|720|480)p\b/i);
   const quality = resolution ? resolution[1] + 'p' : /\b4k\b/i.test(raw) ? '2160p' : 'Unknown';
-  const seedMatch = raw.match(/(?:👤\s*|\bseed(?:er)?s?\s*[:=]?\s*)(\d[\d,]*)/i);
+  const seedMatch = raw.match(/(?:👤\s*|\bseed(?:er)?s?\s*[:=]?\s*)(\d+(?:,\d{3})*)(?![\d,.])/i);
   const count = seedMatch ? Number(seedMatch[1].replace(/,/g, '')) : NaN;
   const seeds = Number.isSafeInteger(count) ? count : null;
-  const size = raw.match(/(\d+(?:\.\d+)?)\s*(TB|GB|MB|KB|TiB|GiB|MiB|KiB)\b/i);
+  const size = raw.match(/(?:^|[^\w.,+-])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(TB|GB|MB|KB|TiB|GiB|MiB|KiB)\b/i);
   const units = {KB:1e3, MB:1e6, GB:1e9, TB:1e12, KIB:1024, MIB:1024**2, GIB:1024**3, TIB:1024**4};
-  const bytes = size ? Number(size[1]) * units[size[2].toUpperCase()] : NaN;
+  const bytes = size ? Number(size[1].replace(/,/g,'')) * units[size[2].toUpperCase()] : NaN;
   const sizeBytes = Number.isFinite(bytes) ? bytes : null;
   const name = filename || title.split('\n')[0] || provider || 'Torrent';
   const hash = stream.infoHash.toLowerCase();
   const params = new URLSearchParams();
   params.set('dn', name);
+  const trackers = new Set();
   for (const source of Array.isArray(stream.sources) ? stream.sources : []) {
     if (typeof source === 'string' && /^tracker:(udp|https?|wss?):\/\//i.test(source)) {
-      params.append('tr', source.slice(8));
+      const tracker = source.slice(8);
+      if (!trackers.has(tracker)) { trackers.add(tracker); params.append('tr', tracker); }
     }
   }
-  return {hash, name, raw, quality, seeds, size: sizeBytes === null ? null : size[0], sizeBytes,
+  return {hash, name, raw, quality, seeds, size: sizeBytes === null ? null : size[1] + ' ' + size[2], sizeBytes,
     magnet: `magnet:?xt=urn:btih:${hash}&${params.toString().replace(/\+/g, '%20')}`,
     fileIdx: Number.isSafeInteger(stream.fileIdx) && stream.fileIdx >= 0 ? stream.fileIdx : null};
 }
@@ -575,20 +613,28 @@ let filteredReleases = [];
 let visibleCount = 0;
 let copySequence = 0;
 let currentStreamId = null;
-$('refreshReleases').onclick = () => {if (selected && currentStreamId) loadStreams(currentStreamId);};
+$('refreshReleases').onclick = () => {if (selected && currentStreamId && !streamRequest) return loadStreams(currentStreamId);};
 $('resetFilters').onclick = () => {filters = defaultFilters(); $('sort').value = 'provider'; renderReleases();};
 
 async function loadStreams(id) {
-  currentStreamId = id;
+  if (!selected) return;
+  streamRequest?.abort();
+  const controller = new AbortController();
+  streamRequest = controller;
   const seq = ++streamSeq;
   const type = selected.type;
   releases = [];
   clearResultDisplay();
+  currentStreamId = id;
+  $('refreshTools').hidden = false;
+  $('refreshReleases').setAttribute('aria-disabled','true');
   setRetry('lookupRetry', null);
   lookupMessage('Looking up torrents…');
   try {
-    const result = await json(T + '/stream/' + type + '/' + id + '.json');
+    const result = await json(T + '/stream/' + type + '/' + id + '.json',{signal:controller.signal});
     if (seq !== streamSeq) return;
+    streamRequest = null;
+    $('refreshReleases').setAttribute('aria-disabled','false');
     releases = parseStreams(providerArray(result?.streams));
     lookupMessage('');
     if (!releases.length) {
@@ -599,6 +645,8 @@ async function loadStreams(id) {
     renderReleases();
   } catch (e) {
     if (seq !== streamSeq) return;
+    streamRequest = null;
+    $('refreshReleases').setAttribute('aria-disabled','false');
     lookupMessage(errorText(e), true);
     setRetry('lookupRetry', () => {
       $('selectedTitle').focus({preventScroll:true});
@@ -628,6 +676,7 @@ function releaseCard(r) {
   const actions = el('div', undefined, 'actions');
   const copy = el('button', 'Copy magnet', 'primary');
   copy.type = 'button';
+  copy.setAttribute('aria-label','Copy magnet for ' + r.name);
   copy.onclick = async () => {
     const attempt = ++copySequence;
     const isCurrent = () => copy.isConnected && attempt === copySequence;
@@ -648,6 +697,7 @@ function releaseCard(r) {
   };
   const open = el('a', 'Open client', 'action');
   open.href = r.magnet;
+  open.setAttribute('aria-label','Open client for ' + r.name);
   actions.append(copy, open);
   row.append(info, actions);
   return row;
@@ -663,13 +713,13 @@ function showNextPage(focusFirst = false) {
   $('showMore').textContent = remaining > 0 ? 'Show ' + Math.min(pageSize, remaining) + ' more' : 'Show more';
   status('torrentStatus', filteredReleases.length
     ? 'Showing ' + visibleCount + ' of ' + filteredReleases.length + ' matching releases' + (filteredReleases.length !== releases.length ? ' (' + releases.length + ' total)' : '') + '.'
-    : 'No releases match these filters.');
+    : 'No releases match these filters. Reset filters to show all releases.');
   if (focusFirst && cards.length) {
     const title = cards[0].querySelector('h3');
     const tools = $('releaseToolbar');
     const stickyHeight = getComputedStyle(tools).position === 'sticky' ? tools.offsetHeight : 0;
     title.style.scrollMarginTop = (stickyHeight + 8) + 'px';
-    title.scrollIntoView({block:'start'});
+    title.scrollIntoView({block:'start',behavior:'auto'});
     title.focus({preventScroll:true});
   }
 }
@@ -708,6 +758,7 @@ function renderFilters() {
     ['text', filters.text && 'Contains: ' + filters.text],
   ].filter(([, label]) => label);
   $('openFilters').textContent = entries.length ? 'Filters (' + entries.length + ')' : 'Filters';
+  $('resetFilters').disabled = !entries.length && $('sort').value === 'provider';
   chips.hidden = !entries.length;
   for (const [field, label] of entries) {
     const button = el('button', label + ' ×', 'chip');
