@@ -24,11 +24,9 @@ h1,h2,h3,p{margin:0}
 h2{font-size:1.24rem;letter-spacing:-.025em}
 p,.sub,.status{color:var(--muted)}
 .sub{font-size:.86rem;overflow-wrap:anywhere}
-.kicker,.eyebrow{color:var(--accent);font-size:.72rem;letter-spacing:.15em;text-transform:uppercase;font-weight:760}
 header{min-height:78px;display:flex;align-items:center;gap:13px;border-bottom:1px solid var(--line);margin-bottom:26px}
 .brand{display:flex;align-items:center;gap:11px;min-width:0}
 .brand strong{display:block;line-height:1.2;letter-spacing:-.025em}
-.brand small{display:block;color:var(--muted);font-size:.69rem;line-height:1.2;margin-top:4px}
 .logo{width:38px;height:38px;border-radius:11px;background:var(--accent);color:var(--ink);display:grid;place-items:center;flex:none}
 .logo svg{width:24px;height:24px}
 .theme-control{margin-inline-start:auto;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.83rem}
@@ -41,30 +39,25 @@ button:disabled,button[aria-disabled="true"]{opacity:.55;cursor:default}
 button.primary{background:var(--accent);color:var(--ink);border-color:var(--accent);font-weight:760}
 input,select{min-width:0;max-width:100%}
 .hero{position:relative;isolation:isolate;overflow:hidden;padding:clamp(22px,5vw,56px);border-radius:23px;border:1px solid #5b473a;background:radial-gradient(ellipse at 79% 22%,#493328 0%,#29202c 35%,#19161e 74%);box-shadow:var(--shadow)}
-.hero .eyebrow{color:#f0c987;display:flex;align-items:center;gap:8px}
-.hero .eyebrow::before{content:"";width:17px;height:1px;background:currentColor}
 .hero-art{position:absolute;z-index:-1;right:-5%;top:-17%;width:62%;height:132%;pointer-events:none}
 .intro{max-width:35rem;position:relative;margin-bottom:23px}
-.intro h1{color:#fff6e8;font:normal clamp(2.6rem,7vw,5.25rem)/.98 Georgia,serif;letter-spacing:-.073em;margin:12px 0 13px;overflow-wrap:anywhere}
+.intro h1{color:#fff6e8;font:normal clamp(2.6rem,7vw,5.25rem)/.98 Georgia,serif;letter-spacing:-.073em;margin:0;overflow-wrap:anywhere}
 .intro h1 em{font-weight:normal;color:#f0c987}
-.intro p{color:#ded1ce;max-width:31rem}
 #searchForm{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;max-width:740px;padding:8px;border:1px solid #645247;border-radius:15px;background:#19161ef5;color-scheme:dark}
 #searchForm input,#searchForm select{color:#fff6e8;background:#29232d;border-color:#584851}
 #searchForm input::placeholder{color:#c7b9be}
 #searchForm button{background:#f0c987;color:#24180d;border-color:#f0c987;min-width:110px}
 #searchForm input:focus-visible,#searchForm select:focus-visible,#searchForm button:focus-visible{outline-color:#f0c987}
-#searchHelp{color:#d4c5c3;margin-top:10px;max-width:740px}
-#searchHelp kbd{font:inherit;color:#f5e3cc;border:1px solid #6e5a5b;border-radius:4px;padding:0 5px}
 .status{margin:14px 0;overflow-wrap:anywhere}
 .error{color:var(--danger)}
-.catalog-head{margin:24px 0 11px;display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
-.catalog-head .status{margin:0 0 9px}
+.catalog-head .status{margin:0}
+.catalog-head .status:not(:empty){margin:17px 0 9px}
 .title-grid,#savedList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .media{position:relative;display:flex;align-items:center;gap:13px;min-width:0;text-align:start;padding:10px 32px 10px 10px;min-height:88px;background:var(--panel);border-radius:14px}
 .media::after{content:"";position:absolute;right:14px;top:17px;width:7px;height:7px;border-top:1.5px solid var(--accent);border-right:1.5px solid var(--accent);transform:rotate(45deg)}
 .poster,.placeholder{width:53px;height:72px;flex:none;border-radius:7px;object-fit:cover;background:var(--surface)}
 .placeholder{display:grid;place-items:center;overflow:hidden;color:var(--muted);font-size:.69rem;text-align:center;line-height:1.2}
-.placeholder svg{width:25px;height:25px;color:var(--accent)}
+.placeholder::before{content:"";width:19px;height:26px;border:2px solid var(--accent);border-radius:4px;opacity:.45;background:repeating-linear-gradient(0deg,var(--accent) 0 1px,transparent 1px 5px) left 3px center/2px 20px no-repeat,repeating-linear-gradient(0deg,var(--accent) 0 1px,transparent 1px 5px) right 3px center/2px 20px no-repeat}
 .media .label{min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}
 .media .label strong{font-size:1.02rem;line-height:1.3}
 #savedSection{margin-top:22px;padding:15px 16px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
@@ -89,8 +82,7 @@ input,select{min-width:0;max-width:100%}
 .episode-pickers select{width:100%}
 .episode-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .results-layout{margin-top:13px}
-.workspace-actions{justify-content:space-between;margin:11px 0 0}
-.workspace-actions .kicker{color:var(--muted)}
+.workspace-actions{justify-content:flex-end;margin:11px 0 0}
 #resetFilters{margin-inline-start:auto;background:transparent;border-color:transparent;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 #resetFilters:hover{color:var(--accent)}
 .workspace-actions button,.episode-actions button{font-size:.86rem}
@@ -120,6 +112,8 @@ body:has(dialog[open]){overflow:hidden}
 #filterHeading{font:normal 2rem/1.14 Georgia,serif;letter-spacing:-.05em}
 .sheet-actions{justify-content:flex-end}
 footer{margin-top:22px;padding-top:12px;border-top:1px solid var(--line);font-size:.79rem;color:var(--muted)}
+footer summary{cursor:pointer;width:fit-content;min-height:44px;padding:9px 0}
+footer details p{max-width:58ch;margin:4px 0 10px}
 a{color:var(--accent)}
 @media(min-height:590px){.toolbar{position:sticky;top:0;z-index:1}}
 @media(max-width:690px){
@@ -152,7 +146,7 @@ a{color:var(--accent)}
 </head>
 <body>
 <main>
-  <header><div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M7 4v16m10-16v16M4 9h3m-3 6h3m10-6h3m-3 6h3"/><path stroke-linejoin="round" d="m10 9 4 3-4 3Z"/></svg></span><div><strong>Magnet Finder</strong><small>Release search</small></div></div><label class="theme-control"><span>Appearance</span><select id="theme" aria-label="Appearance"><option value="system">System</option><option value="dark">Dark</option><option value="light">Light</option></select></label></header>
+  <header><div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M7 4v16m10-16v16M4 9h3m-3 6h3m10-6h3m-3 6h3"/><path stroke-linejoin="round" d="m10 9 4 3-4 3Z"/></svg></span><strong>Magnet Finder</strong></div><label class="theme-control"><span>Appearance</span><select id="theme" aria-label="Appearance"><option value="system">System</option><option value="dark">Dark</option><option value="light">Light</option></select></label></header>
   <section id="searchView" aria-label="Find a title">
     <div class="hero">
       <svg class="hero-art" viewBox="0 0 630 430" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
@@ -183,23 +177,22 @@ a{color:var(--accent)}
           <rect width="540" height="72" rx="9" fill="url(#frames)"/>
         </g>
       </svg>
-      <div class="intro"><div class="eyebrow">Film &amp; television index</div><h1>Find the right <em>release.</em></h1><p>Search a film, series, or IMDb link. Compare available releases by quality, size, and reported seeders.</p></div>
+      <div class="intro"><h1>Find the right <em>release.</em></h1></div>
     <form id="searchForm"><input id="query" type="search" placeholder="Title, IMDb ID or IMDb link" aria-label="Search title, IMDb ID or IMDb link" required maxlength="200"><select id="type" aria-label="Media type"><option value="all">All titles</option><option value="movie">Movies</option><option value="series">TV shows</option></select><button class="primary" type="submit">Search</button></form>
-      <p id="searchHelp" class="sub">Keyboard shortcut: <kbd>/</kbd> to focus search</p>
     </div>
-    <div class="catalog-head"><h2>Title matches</h2><p id="searchStatus" class="status" role="status">Search to see matching titles.</p></div>
+    <div class="catalog-head"><p id="searchStatus" class="status" role="status"></p></div>
     <button id="searchRetry" type="button" hidden>Retry search</button>
     <div id="mediaResults" class="title-grid"></div>
-    <section id="savedSection" aria-labelledby="savedHeading"><div class="saved-head"><h2 id="savedHeading">Saved titles</h2><span id="savedCount" class="sub"></span></div><p id="savedEmpty" class="sub">Save a selected title to revisit it later. Saved titles stay on this device when local storage is available.</p><p id="savedStatus" class="sub" role="status"></p><div id="savedList"></div></section>
+    <section id="savedSection" aria-labelledby="savedHeading"><div class="saved-head"><h2 id="savedHeading">Saved titles</h2><span id="savedCount" class="sub"></span></div><p id="savedEmpty" class="sub">Nothing saved yet.</p><p id="savedStatus" class="sub" role="status"></p><div id="savedList"></div></section>
   </section>
   <section id="detail" class="panel" aria-labelledby="selectedTitle" hidden>
-    <div class="detail-head"><div id="selectedPoster" aria-hidden="true"></div><div><div class="kicker">Release workspace</div><h1 id="selectedTitle" tabindex="-1"></h1><p id="selectedMeta" class="sub"></p></div><div class="detail-actions"><button id="saveTitle" type="button" aria-pressed="false">Save title</button><button id="changeTitle" type="button">Change title</button></div></div><p id="saveStatus" class="sub" role="status"></p>
+    <div class="detail-head"><div id="selectedPoster" aria-hidden="true"></div><div><h1 id="selectedTitle" tabindex="-1"></h1><p id="selectedMeta" class="sub"></p></div><div class="detail-actions"><button id="saveTitle" type="button" aria-pressed="false">Save title</button><button id="changeTitle" type="button">Change title</button></div></div><p id="saveStatus" class="sub" role="status"></p>
     <div id="episodes" hidden>
       <div class="episode-pickers"><label>Season <select id="season"></select></label><label>Episode <select id="episode"></select></label></div>
       <div class="episode-actions"><button id="previousEpisode" type="button">Previous episode</button><button id="nextEpisode" type="button">Next episode</button></div>
     </div>
     <p id="lookupStatus" class="status" role="status" hidden></p><button id="lookupRetry" type="button" hidden>Retry</button>
-    <div class="workspace-actions" id="refreshTools" hidden><div class="kicker">Available releases</div><button id="refreshReleases" type="button" aria-disabled="false">Refresh releases</button></div>
+    <div class="workspace-actions" id="refreshTools" hidden><button id="refreshReleases" type="button" aria-disabled="false">Refresh releases</button></div>
     <div id="resultsTools" class="results-layout" hidden>
       <div id="releaseToolbar" class="toolbar"><p id="torrentStatus" class="status" role="status"></p><label><span>Sort</span><select id="sort" aria-label="Sort releases"><option value="provider">Provider order</option><option value="seeds">Most seeders</option><option value="quality">Highest quality</option><option value="small">Smallest first</option><option value="large">Largest first</option></select></label><button id="openFilters" type="button" aria-haspopup="dialog">Filters</button></div>
       <div class="presets" role="group" aria-label="Quick presets (replace current filters and sort)"><button type="button" class="preset" id="presetHd" aria-pressed="false">1080p under 3 GB</button><button type="button" class="preset" id="preset4k" aria-pressed="false">4K</button><button type="button" class="preset" id="presetSmall" aria-pressed="false">Smallest first</button><button id="resetFilters" type="button" class="preset" aria-label="Reset filters and sort">Reset</button></div>
@@ -210,17 +203,16 @@ a{color:var(--accent)}
   </section>
   <dialog id="filterDialog" aria-labelledby="filterHeading">
     <form id="filterForm">
-      <div><div class="kicker">Refine results</div><h2 id="filterHeading">Release filters</h2></div>
+      <h2 id="filterHeading">Filters</h2>
       <label>Quality <select id="quality"><option value="all">Any quality</option><option>2160p</option><option>1080p</option><option>720p</option><option>480p</option><option>Unknown</option></select></label>
-      <label>Size under (GB) <input id="maxSize" type="number" min="0.01" max="100000" step="any" inputmode="decimal" placeholder="No limit" aria-describedby="sizeHelp"></label>
-      <p id="sizeHelp" class="sub">A size limit excludes releases with no reported size.</p>
-      <label>Minimum reported seeders <input id="minSeeds" type="number" min="0" max="1000000000" step="1" inputmode="numeric" placeholder="No minimum" aria-describedby="seedHelp"></label><p id="seedHelp" class="sub">A minimum excludes releases with unknown seed counts.</p>
+      <label>Size under (GB) <input id="maxSize" type="number" min="0.01" max="100000" step="any" inputmode="decimal" placeholder="No limit" aria-describedby="limitHelp"></label>
+      <label>Minimum seeders <input id="minSeeds" type="number" min="0" max="1000000000" step="1" inputmode="numeric" placeholder="No minimum" aria-describedby="limitHelp"></label>
       <label>Release name or tag <input id="releaseFilter" type="search" maxlength="100" placeholder="e.g. HEVC, Hindi, HDR"></label>
-      <p class="sub">Tags are matched against provider text, not verified audio or video details.</p>
+      <p id="limitHelp" class="sub">Size and seed limits exclude unknown values.</p>
       <div class="sheet-actions"><button id="clearDraft" type="button">Clear fields</button><button id="cancelFilters" type="button">Cancel</button><button type="submit" class="primary">Apply filters</button></div>
     </form>
   </dialog>
-  <footer>Searches go to Cinemeta and title IDs to Torrentio. Poster images are requested from external image hosts. Saved titles and appearance are stored on this device. Size and seed counts are provider-reported. Only access and share material you have permission to use. <a href="https://torrentio.strem.fun/configure" target="_blank" rel="noopener noreferrer">About Torrentio</a></footer>
+  <footer><details><summary>About &amp; privacy</summary><p>Searches go to Cinemeta and title IDs to <a href="https://torrentio.strem.fun/configure" target="_blank" rel="noopener noreferrer">Torrentio</a>. Poster images come from external hosts. Saved titles and appearance stay on this device.</p><p>Size and seed counts are provider-reported. Release tags are not verified audio or video details. Use only for material you have permission to access and share.</p></details></footer>
 </main>
 <script>
 'use strict';
@@ -383,7 +375,7 @@ function readMedia(response, type, id) {
 }
 function posterArt(urlText) {
   const fallback = () => {
-    const placeholder = el('span', 'No artwork', 'placeholder');
+    const placeholder = el('span', undefined, 'placeholder');
     placeholder.setAttribute('aria-hidden','true');
     return placeholder;
   };
@@ -485,7 +477,7 @@ async function searchMedia(q, mediaType) {
   const errors = settled.filter(r => r.status === 'rejected');
   renderMedia(items);
   if (items.length) {
-    status('searchStatus', (items.length === 1 ? '1 title found.' : items.length + ' titles found.') + ' Select below.' + (errors.length ? ' Some searches failed.' : ''));
+    status('searchStatus', (items.length === 1 ? '1 title found.' : items.length + ' titles found.') + (errors.length ? ' Some searches failed.' : ''));
   } else {
     status('searchStatus', errors.length ? errorText(errors[0].reason) : 'No titles found. Try another search.', !!errors.length);
   }
@@ -718,7 +710,7 @@ function releaseCard(r) {
     info.append(details);
   }
   if (Number.isInteger(r.fileIdx)) {
-    info.append(el('div', 'File ' + (r.fileIdx + 1) + ' · Magnet opens the entire torrent', 'sub'));
+    info.append(el('div', 'File ' + (r.fileIdx + 1) + ' · Opens full torrent', 'sub'));
   }
   const actions = el('div', undefined, 'actions');
   const copy = el('button', 'Copy magnet', 'primary');
@@ -759,8 +751,8 @@ function showNextPage(focusFirst = false) {
   $('showMore').hidden = remaining <= 0;
   $('showMore').textContent = remaining > 0 ? 'Show ' + Math.min(pageSize, remaining) + ' more' : 'Show more';
   status('torrentStatus', filteredReleases.length
-    ? 'Showing ' + visibleCount + ' of ' + filteredReleases.length + ' matching releases' + (filteredReleases.length !== releases.length ? ' (' + releases.length + ' total)' : '') + '.'
-    : 'No releases match these filters. Reset filters to show all releases.');
+    ? 'Showing ' + visibleCount + ' of ' + filteredReleases.length + ' releases' + (filteredReleases.length !== releases.length ? ' (' + releases.length + ' total)' : '') + '.'
+    : 'No matching releases.');
   if (focusFirst && cards.length) {
     const title = cards[0].querySelector('h3');
     const tools = $('releaseToolbar');
