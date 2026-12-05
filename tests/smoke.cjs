@@ -20,7 +20,7 @@ function fixture(fetch) {
     if (!nodes.has(id)) nodes.set(id, makeNode());
     return nodes.get(id);
   };
-  const app = runInNewContext(script + '\n({searchMedia, readMedia, readEpisodes, parseStreams, providerArray})', {
+  const app = runInNewContext(script + '\n({searchMedia, readMedia, readEpisodes, parseStreams, providerArray, filterReleases, episodeIndex})', {
     document: {getElementById: get, createElement: makeNode},
     fetch, setTimeout, clearTimeout, AbortController, URL, URLSearchParams,
   });
@@ -96,4 +96,28 @@ test('malformed lists differ from empty lists; stream rows are normalized and de
   assert.equal(release.quality, '1080p');
   assert.match(release.magnet, /tr=udp%3A%2F%2Fexample.invalid/);
   assert.doesNotMatch(release.magnet, /javascript/);
+});
+
+test('size limits exclude unknown and exact-boundary sizes; sorting keeps unknown values last', () => {
+  const {app} = fixture();
+  const rows = [
+    {quality:'1080p', sizeBytes:null, raw:'unknown'},
+    {quality:'1080p', sizeBytes:3e9, raw:'boundary'},
+    {quality:'1080p', sizeBytes:2.5e9, raw:'HEVC'},
+    {quality:'2160p', sizeBytes:1e9, raw:'wrong quality'},
+    {quality:'1080p', sizeBytes:2e9, raw:'AVC'},
+  ];
+  const matches = app.filterReleases(rows, {quality:'1080p', maxGb:3, text:'hevc'}, 'small');
+  assert.deepEqual(plain(matches).map(r => r.raw), ['HEVC']);
+  const sorted = app.filterReleases(rows, {quality:'all', maxGb:null, text:''}, 'small');
+  assert.deepEqual(plain(sorted).map(r => r.raw), ['wrong quality','AVC','HEVC','boundary','unknown']);
+  assert.equal(rows[0].raw, 'unknown');
+});
+
+test('episode navigation identifies an exact season and episode without matching another season', () => {
+  const {app} = fixture();
+  const rows = [{season:1, episode:1}, {season:1, episode:4}, {season:2, episode:1}];
+  assert.equal(app.episodeIndex(rows, 2, 1), 2);
+  assert.equal(app.episodeIndex(rows, 1, 2), -1);
+  assert.equal(app.episodeIndex(rows, 1, 4) + 1, 2);
 });

@@ -12,6 +12,11 @@ For local development, run `python -m http.server 8000` in this folder, then vis
 
 Run the synthetic regression tests with `node --test tests/smoke.cjs` (Node.js 20+). Tests make no live provider requests.
 
+## Release workspace
+Select a compact title row to focus on its releases, or **Change title** to return to the previous search. On TV titles, **Previous episode** and **Next episode** span available seasons without resetting sort or applied filters.
+
+Quick presets replace the current sort and filters. **Filters** stages edits until Apply, and applied chips can be removed individually. Size limits are exclusive and use decimal GB, so **1080p under 3 GB** excludes both exactly 3 GB and unknown sizes.
+
 ## Limitations
 - No backend, API keys, accounts, trackers of our own, or torrent download engine. Magnet links require a torrent client; multi-file torrents open the whole bundle.
 - Third-party APIs may change, rate-limit, or reject cross-origin requests. This app deliberately has no public CORS proxy. Live sample checks for title search, IMDb lookup, series metadata, and movie and episode results returned CORS headers that permit GitHub Pages. This is not an availability guarantee.
