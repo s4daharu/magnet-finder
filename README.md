@@ -13,7 +13,7 @@ For local development, run `python -m http.server 8000` in this folder, then vis
 Run the synthetic regression tests with `node --test tests/smoke.cjs` (Node.js 20+). Tests make no live provider requests. They exercise provider parsing, filter boundaries, saved titles, refresh recovery, and cancellation with synthetic browser fixtures.
 
 ## Layout
-Mobile uses a single column with a sticky sort/filter bar and a bottom-sheet filter dialog. Desktop (900px+) shows a poster grid on search and a two-column title view: a sticky sidebar (title, save, episodes, refresh) beside the release list. Seed counts carry a colour dot (20+ green, 3+ amber, under 3 red).
+Mobile uses a single column with a sticky sort/filter bar and a bottom-sheet filter dialog. Desktop (900px+) shows a poster grid on search and a two-column title view: a sidebar (title, save, episodes, refresh) beside the release list. The sidebar stays in view on taller screens. Seed counts carry a colour dot (20+ green, 3+ amber, under 3 red).
 
 ## Links, best match and defaults
 - Titles and searches have shareable URLs (`#/s/all/dune`, `#/t/series/tt0903747/1/2`), and the browser or Android Back button returns from a title to its search. A shared search link includes its search text. If a linked episode is not listed, choose an episode before torrents are requested.
@@ -21,7 +21,7 @@ Mobile uses a single column with a sticky sort/filter bar and a bottom-sheet fil
 - **Filters → Save as my default** stores filters and sort on this device so every new title opens with them. **Forget default** clears them; **Reset** still clears everything for the current title.
 
 ## Release workspace
-Select a compact title row to focus on its releases, or **Change title** to return to the previous search. On TV titles, **Previous episode** and **Next episode** span available seasons without resetting sort or applied filters.
+Select a poster card to focus on its releases, or **Change title** to return to the previous search. On TV titles, **Previous episode** and **Next episode** span available seasons without resetting sort or applied filters.
 
 Quick presets replace the current sort and filters. **Filters** stages edits until Apply, and applied chips can be removed individually. Size limits are exclusive and use decimal GB, so **1080p under 3 GB** excludes both exactly 3 GB and unknown sizes.
 
@@ -46,4 +46,4 @@ Quick presets replace the current sort and filters. **Filters** stages edits unt
 - Third-party APIs may change, rate-limit, or reject cross-origin requests. This app deliberately has no public CORS proxy. Live sample checks for title search, IMDb lookup, series metadata, and movie and episode results returned CORS headers that permit GitHub Pages. This is not an availability guarantee.
 - Quality, size and seeders are parsed from provider text, and may be missing or stale. Language filtering is a text search, not authoritative audio metadata.
 - Deduplication uses the torrent info hash; distinct files in the same bundle are grouped as one torrent. Only v1-compatible 40-character hexadecimal hashes are accepted. Malformed rows are skipped; a malformed response envelope is reported separately from an empty result.
-- Search requests go directly from the browser to Cinemeta, and selected title/episode IDs go to Torrentio. Poster images go to external image hosts without a referrer. No analytics or automatic search history is included. Only explicitly saved titles and the appearance preference are stored locally.
+- Search requests go directly from the browser to Cinemeta, and selected title/episode IDs go to Torrentio. Poster images go to external image hosts without a referrer. No analytics or automatic search history is included. Only explicitly saved titles, the appearance preference, and explicitly saved filter defaults are stored locally.

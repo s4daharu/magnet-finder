@@ -9,7 +9,7 @@ const {runInNewContext} = require('node:vm');
 const html = readFileSync(join(__dirname, '..', 'index.html'), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
-function fixture(fetch, initialStorage = {}) {
+function fixture(fetch, initialStorage = {}, navigate = false) {
   const storage = new Map(Object.entries(initialStorage));
   const nodes = new Map();
   const makeNode = tag => ({
@@ -24,12 +24,16 @@ function fixture(fetch, initialStorage = {}) {
     if (!nodes.has(id)) nodes.set(id, makeNode());
     return nodes.get(id);
   };
-  const app = runInNewContext(script + '\n({searchMedia, readMedia, readEpisodes, parseStreams, providerArray, filterReleases, episodeIndex, normalizeQuery, normalizeSaved, defaultFilters, selectMedia, loadStreams, parseRelease, readSaved, normalizePrefs, parseRoute})', {
+  const location = new URL('https://example.invalid/');
+  const history = {state:null, pushState(state, _, url) {this.state=state; location.href=new URL(url,location);},
+    replaceState(state, _, url) {this.pushState(state, _, url);}};
+  const app = runInNewContext(script + '\n({applyRoute, searchMedia, readMedia, readEpisodes, parseStreams, providerArray, filterReleases, episodeIndex, normalizeQuery, normalizeSaved, defaultFilters, selectMedia, loadStreams, parseRelease, readSaved, normalizePrefs, parseRoute})', {
     document: {getElementById: get, createElement: makeNode, documentElement:{dataset:{}}},
     localStorage:{getItem:k=>storage.get(k) ?? null,setItem:(k,v)=>storage.set(k,v)},
     matchMedia:()=>({matches:true}), fetch, setTimeout, clearTimeout, AbortController, URL, URLSearchParams,
+    ...(navigate ? {location,history,window:{addEventListener(){}}} : {}),
   });
-  return {app, get, storage};
+  return {app, get, storage, location};
 }
 
 const plain = data => JSON.parse(JSON.stringify(data));
@@ -266,4 +270,89 @@ test('an unlisted deep-linked episode does not look up a different episode',asyn
   assert.equal(calls.length,1);
   assert.equal(get('episode').value,'');
   assert.match(get('lookupStatus').textContent,/Episode not found/);
+});
+
+test('Back restores incomplete-provider search results and the search retry action', async () => {
+  let seriesSearches = 0;
+  const {app,get,location} = fixture(async url => {
+    if (url.includes('/catalog/movie/')) return response({metas:[item]});
+    if (url.includes('/catalog/series/')) {
+      seriesSearches++;
+      return {ok:false,status:503};
+    }
+    return response({streams:[]});
+  }, {}, true);
+  await app.searchMedia('fixture','all');
+  const search = location.hash;
+  await get('mediaResults').children[0].onclick();
+  get('query').value = 'a different draft';
+  get('type').value = 'movie';
+  get('filterDialog').showModal();
+  location.hash = search;
+  await app.applyRoute();
+  assert.equal(get('filterDialog').open,false);
+  assert.equal(get('query').value,'fixture');
+  assert.equal(get('type').value,'all');
+  assert.match(get('searchStatus').textContent,/Some searches failed/);
+  assert.equal(get('searchRetry').textContent,'Retry search');
+  assert.equal(get('searchRetry').hidden,false);
+  assert.equal(seriesSearches,1);
+});
+
+test('the landing route clears prior results and Forward restores the search', async () => {
+  const {app,get,location} = fixture(async () => response({metas:[item]}), {}, true);
+  await app.searchMedia('fixture','movie');
+  const hash = location.hash;
+  location.hash = '';
+  await app.applyRoute();
+  assert.equal(get('query').value,'');
+  assert.equal(get('mediaResults').children.length,0);
+  location.hash = hash;
+  await app.applyRoute();
+  assert.equal(get('mediaResults').children.length,1);
+});
+
+test('linked episodes share one series metadata fetch and same-title navigation retains sort', async () => {
+  const calls = [];
+  const {app,get,location} = fixture(async url => {
+    const path = new URL(url).pathname;
+    calls.push(path);
+    return response(path.startsWith('/meta') ? {meta:{...item,type:'series',
+      videos:[{season:1,episode:1},{season:2,episode:3}]}} : {streams:[{infoHash:'ab'.repeat(20)}]});
+  }, {}, true);
+  location.hash = '#/t/series/tt1234567/2/3';
+  await app.applyRoute();
+  get('sort').value = 'best';
+  location.hash = '#/t/series/tt1234567/1/1';
+  await app.applyRoute();
+  assert.equal(get('sort').value,'best');
+  location.hash = '#/t/series/tt1234567/8/3';
+  await app.applyRoute();
+  assert.deepEqual(calls,[
+    '/meta/series/tt1234567.json','/stream/series/tt1234567:2:3.json','/stream/series/tt1234567:1:1.json',
+  ]);
+  assert.equal(get('torrentResults').children.length,0);
+  assert.equal(get('refreshTools').hidden,true);
+  assert.match(get('lookupStatus').textContent,/Episode not found/);
+});
+
+test('saving a default honors native form validation even when invalid numeric text reads as blank', () => {
+  const {get,storage} = fixture();
+  get('filterForm').reportValidity = () => false;
+  get('quality').value = 'all';
+  get('saveDefaults').onclick();
+  assert.equal(storage.has('magnet-finder.defaults.v1'),false);
+});
+
+test('search completion does not overwrite a draft typed during the request', async () => {
+  let finish;
+  const {app,get} = fixture(() => new Promise(resolve => {finish=resolve;}));
+  const pending = app.searchMedia('fixture','movie');
+  get('query').value = 'unsubmitted draft';
+  get('type').value = 'series';
+  finish(response({metas:[item]}));
+  await pending;
+  assert.equal(get('query').value,'unsubmitted draft');
+  assert.equal(get('type').value,'series');
+  assert.equal(get('mediaResults').children.length,1);
 });

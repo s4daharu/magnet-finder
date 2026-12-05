@@ -81,7 +81,7 @@ h2{font-size:1.2rem;letter-spacing:-.02em}
 .episode-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .episode-actions button,#refreshReleases{font-size:.86rem}
 #refreshReleases{width:100%}
-#lookupRetry{margin-top:10px}
+#lookupStatus:not(:empty) + #lookupRetry{margin-top:10px}
 .toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px 10px;padding:10px 0;background:var(--bg);border-bottom:1px solid var(--line);font-size:.88rem}
 .toolbar label{display:flex;align-items:center;gap:6px}
 .toolbar select{width:10rem}
@@ -123,11 +123,11 @@ footer details p{max-width:58ch;margin:4px 0 10px}
 @media(min-width:900px){
   main{padding-inline:32px}
   #detail{grid-template-columns:300px minmax(0,1fr);gap:40px}
-  .side{position:sticky;top:18px}
   .detail-head{grid-template-columns:1fr}
   #selectedPoster .poster,#selectedPoster .placeholder{max-width:200px}
   .title-grid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:24px 18px}
 }
+@media(min-width:900px) and (min-height:800px){.side{position:sticky;top:18px}}
 @media(max-width:690px){
   header{height:56px;margin-bottom:12px}
   .theme-control span{display:none}
@@ -178,7 +178,7 @@ footer details p{max-width:58ch;margin:4px 0 10px}
       <div id="refreshTools" hidden><button id="refreshReleases" type="button" aria-disabled="false">Refresh releases</button></div>
     </div>
     <div class="content">
-      <p id="lookupStatus" class="status" role="status" hidden></p><button id="lookupRetry" type="button" hidden>Retry</button>
+      <p id="lookupStatus" class="status" role="status"></p><button id="lookupRetry" type="button" hidden>Retry</button>
       <div id="resultsTools" hidden>
         <div id="releaseToolbar" class="toolbar"><p id="torrentStatus" class="status" role="status"></p><label><span>Sort</span><select id="sort" aria-label="Sort releases"><option value="provider">Provider order</option><option value="best">Best match</option><option value="seeds">Most seeders</option><option value="quality">Highest quality</option><option value="small">Smallest first</option><option value="large">Largest first</option></select></label><button id="openFilters" type="button" aria-haspopup="dialog">Filters</button></div>
         <div class="presets" role="group" aria-label="Quick presets (replace current filters and sort)"><button type="button" class="preset" id="presetHd" aria-pressed="false">1080p under 3 GB</button><button type="button" class="preset" id="preset4k" aria-pressed="false">4K</button><button type="button" class="preset" id="presetSmall" aria-pressed="false">Smallest first</button><button id="resetFilters" type="button" class="preset" aria-label="Reset filters and sort">Reset</button></div>
@@ -415,7 +415,6 @@ function clearResultDisplay() {
   $('copyStatus').textContent = '';
 }
 function lookupMessage(message, error = false) {
-  $('lookupStatus').hidden = !message;
   status('lookupStatus', message, error);
 }
 $('searchForm').addEventListener('submit', event => {
@@ -432,6 +431,7 @@ async function searchMedia(q, mediaType) {
   $('detail').hidden = true;
   $('searchView').hidden = false;
   clearResultDisplay();
+  lastSearch = null;
   $('mediaResults').replaceChildren();
   setRetry('searchRetry', null);
   setRetry('lookupRetry', null);
@@ -446,7 +446,7 @@ async function searchMedia(q, mediaType) {
       return;
     }
   }
-  lastSearch = {q, type: mediaType, complete:false};
+  lastSearch = {q, type: mediaType, outcome:null};
   setRoute('#/s/' + mediaType + '/' + encodeURIComponent(q));
   status('searchStatus', 'Searching…');
   const controller = new AbortController();
@@ -466,28 +466,37 @@ async function searchMedia(q, mediaType) {
   const items = settled.flatMap(r => r.status === 'fulfilled' ? r.value : []);
   const errors = settled.filter(r => r.status === 'rejected');
   renderMedia(items);
-  lastSearch.complete = true;
-  if (items.length) {
-    status('searchStatus', (items.length === 1 ? '1 title found.' : items.length + ' titles found.') + (errors.length ? ' Some searches failed.' : ''));
-  } else {
-    status('searchStatus', errors.length ? errorText(errors[0].reason) : 'No titles found. Try another search.', !!errors.length);
-  }
-  if (errors.length) setRetry('searchRetry', () => {
-    $('query').value = q;
-    $('type').value = mediaType;
-    $('query').focus({preventScroll:true});
-    searchMedia(q, mediaType);
-  });
+  lastSearch.outcome = {
+    message: items.length
+      ? (items.length === 1 ? '1 title found.' : items.length + ' titles found.') + (errors.length ? ' Some searches failed.' : '')
+      : errors.length ? errorText(errors[0].reason) : 'No titles found. Try another search.',
+    error: !items.length && !!errors.length, retry: !!errors.length,
+  };
+  showSearchOutcome(lastSearch);
 }
-async function selectMedia(item, origin = null, want = null) {
+function showSearchOutcome({q, type, outcome}, restoreInputs = false) {
+  if (restoreInputs) {
+    $('query').value = q;
+    $('type').value = type;
+  }
+  status('searchStatus', outcome.message, outcome.error);
+  setRetry('searchRetry', outcome.retry ? () => {
+    $('query').value = q;
+    $('type').value = type;
+    $('query').focus({preventScroll:true});
+    searchMedia(q, type);
+  } : null, 'Retry search');
+}
+async function selectMedia(item, origin = null, want = null, seriesData = null) {
   cancelSearch();
   cancelDetail();
   const seq = detailSeq;
+  const sameTitle = selected?.id === item.id && selected.type === item.type;
   selected = item;
-  setRoute(titleHash(item, want));
+  setRoute(titleHash(item, want), false, origin ? {fromSearch:true} : null);
   updateSaveButton();
   status('saveStatus','');
-  if (origin) titleOrigin = origin;
+  if (origin || !sameTitle) titleOrigin = origin;
   videos = [];
   releases = [];
   $('searchView').hidden = true;
@@ -509,7 +518,7 @@ async function selectMedia(item, origin = null, want = null) {
   const controller = new AbortController();
   detailRequest = controller;
   try {
-    const data = await json(C + '/meta/series/' + item.id + '.json',{signal:controller.signal});
+    const data = seriesData ?? await json(C + '/meta/series/' + item.id + '.json',{signal:controller.signal});
     if (seq !== detailSeq) return;
     detailRequest = null;
     if (!isRecord(data) || (data.meta != null && (!isRecord(data.meta) ||
@@ -528,19 +537,31 @@ async function selectMedia(item, origin = null, want = null) {
     for (const season of new Set(videos.map(v => v.season))) {
       addOption($('season'), season, season === 0 ? 'Specials' : 'Season ' + season);
     }
-    const firstRegular = videos.find(v => v.season > 0);
-    if (firstRegular) $('season').value = String(firstRegular.season);
     $('episodes').hidden = false;
-    const target = want && videos.find(v => v.season === want.season && v.episode === want.episode);
-    if (target) $('season').value = String(target.season);
-    updateEpisodes(target ? target.episode : null, !want || !!target);
-    if (want && !target) lookupMessage('Episode not found. Choose another episode.', true);
+    return selectLinkedEpisode(want);
   } catch (e) {
     if (seq !== detailSeq) return;
     detailRequest = null;
     lookupMessage(errorText(e), true);
     setRetry('lookupRetry', () => selectMedia(item, null, want), 'Retry episodes');
   }
+}
+function selectLinkedEpisode(want) {
+  const first = videos.find(v => v.season > 0) ?? videos[0];
+  const target = want ? videos[episodeIndex(videos, want.season, want.episode)] : first;
+  $('season').value = String((target ?? first).season);
+  if (!target) {
+    streamRequest?.abort();
+    streamRequest = null;
+    ++streamSeq;
+    releases = [];
+    clearResultDisplay();
+    setRetry('lookupRetry', null);
+    updateEpisodes(null, false);
+    lookupMessage('Episode not found. Choose another episode.', true);
+    return;
+  }
+  return updateEpisodes(target.episode);
 }
 function showSearch() {
   cancelDetail();
@@ -552,8 +573,13 @@ function showSearch() {
   (titleOrigin?.isConnected ? titleOrigin : $('query')).focus();
 }
 $('changeTitle').onclick = () => {
-  if (hasNav && history.state?.mf) { history.back(); return; }
+  if (hasNav && history.state?.fromSearch) { history.back(); return; }
   showSearch();
+  if (lastSearch?.outcome) showSearchOutcome(lastSearch, true);
+  else {
+    setRetry('searchRetry', null);
+    status('searchStatus', '');
+  }
   setRoute(lastSearch ? '#/s/' + lastSearch.type + '/' + encodeURIComponent(lastSearch.q) : '', true);
 };
 
@@ -582,7 +608,7 @@ function updateEpisodes(episode = null, load = true) {
     return;
   }
   if (episode != null) $('episode').value = String(episode);
-  loadEpisode();
+  return loadEpisode();
 }
 function episodeIndex(episodes, season, episode) {
   return episodes.findIndex(v => v.season === season && v.episode === episode);
@@ -659,9 +685,9 @@ function parseStreams(streams) {
 const hasNav = typeof location !== 'undefined' && typeof history !== 'undefined';
 let routing = false, lastSearch = null;
 const titleHash = (item, ep) => '#/t/' + item.type + '/' + item.id + (ep ? '/' + ep.season + '/' + ep.episode : '');
-function setRoute(hash, replace = false) {
+function setRoute(hash, replace = false, state = null) {
   if (!hasNav || routing || location.hash === hash || (!hash && !location.hash)) return;
-  history[replace ? 'replaceState' : 'pushState'](replace ? history.state : {mf:1}, '', hash || location.pathname + location.search);
+  history[replace ? 'replaceState' : 'pushState'](replace ? history.state : state, '', hash || location.pathname + location.search);
 }
 const pageSize = 25;
 let filteredReleases = [];
@@ -898,8 +924,9 @@ $('filterForm').addEventListener('submit', event => {
   renderReleases();
 });
 $('saveDefaults').onclick = () => {
+  if ($('filterForm').reportValidity?.() === false) return;
   const next = readFilterFields();
-  if (!next) { $('filterForm').reportValidity?.(); return; }
+  if (!next) return;
   prefs = {filters: next, sort: $('sort').value};
   const ok = writeLocal(storageKeys.defaults, JSON.stringify(prefs));
   filters = next;
@@ -909,6 +936,7 @@ $('saveDefaults').onclick = () => {
 $('clearDefaults').onclick = () => {
   prefs = normalizePrefs(null);
   const ok = writeLocal(storageKeys.defaults, JSON.stringify(prefs));
+  $('saveDefaults').focus({preventScroll:true});
   syncDefaultsUi(ok ? 'Default cleared.' : 'Cleared for this session only; device storage is unavailable.', !ok);
 };
 for (const [id, {sort, ...state}] of Object.entries(presets)) {
@@ -925,6 +953,7 @@ async function openTitle(type, id, want) {
   const seq = ++searchSeq;
   cancelDetail();
   selected = null;
+  titleOrigin = null;
   $('detail').hidden = true;
   clearResultDisplay();
   $('searchView').hidden = false;
@@ -944,14 +973,17 @@ async function openTitle(type, id, want) {
     const wasRouting = routing;
     routing = true;
     let job;
-    try { job = selectMedia(items[0], null, want); }
+    try { job = selectMedia(items[0], null, want, type === 'series' ? response : null); }
     finally { routing = wasRouting; }
     await job;
   } catch (e) {
     if (seq !== searchSeq) return;
     searchRequest = null;
     status('searchStatus', errorText(e), true);
-    setRetry('searchRetry', () => openTitle(type, id, want), 'Retry title');
+    setRetry('searchRetry', () => {
+      $('query').focus({preventScroll:true});
+      return openTitle(type, id, want);
+    }, 'Retry title');
   }
 }
 function parseRoute(hash) {
@@ -968,36 +1000,44 @@ function parseRoute(hash) {
     ? {kind,type,value,want:{season,episode}} : null;
 }
 async function applyRoute() {
+  if ($('filterDialog').open) $('filterDialog').close();
   const route = parseRoute(location.hash);
   let job;
   routing = true;
   try {
     if (!route) {
       cancelSearch();
-      if (!$('detail').hidden) showSearch();
+      const leavingTitle = !$('detail').hidden;
+      if (leavingTitle) showSearch();
+      lastSearch = null;
+      $('mediaResults').replaceChildren();
+      $('query').value = '';
+      $('type').value = 'all';
+      if (leavingTitle && !titleOrigin?.isConnected) $('query').focus();
       setRetry('searchRetry', null);
       status('searchStatus', location.hash.startsWith('#/') ? 'Invalid Magnet Finder link.' : '', location.hash.startsWith('#/'));
     } else if (route.kind === 's') {
       const {value,type} = route;
-      if (lastSearch?.q === value && lastSearch.type === type && lastSearch.complete) {
-        const interrupted = !!searchRequest;
+      const leavingTitle = !$('detail').hidden;
+      if (lastSearch?.q === normalizeQuery(value) && lastSearch.type === type && lastSearch.outcome) {
         cancelSearch();
-        if (!$('detail').hidden) showSearch();
-        setRetry('searchRetry', null);
-        if (interrupted || !$('searchStatus').textContent) {
-          const n = $('mediaResults').children.length;
-          status('searchStatus', n ? (n === 1 ? '1 title found.' : n + ' titles found.') : 'No titles found.');
-        }
+        if (leavingTitle) showSearch();
+        showSearchOutcome(lastSearch, true);
       } else {
         $('query').value = value;
         $('type').value = type;
         job = searchMedia(value,type);
+        if (leavingTitle) $('query').focus();
       }
     } else {
       const {type,value,want} = route;
       const current = selected?.id === value && selected.type === type;
       const currentEpisode = videos[currentEpisodeIndex()];
-      if (!current || (want && (currentEpisode?.season !== want.season || currentEpisode?.episode !== want.episode))) {
+      if (current && type === 'series' && videos.length) {
+        if (!want || currentEpisode?.season !== want.season || currentEpisode?.episode !== want.episode) {
+          job = selectLinkedEpisode(want);
+        }
+      } else if (!current || type === 'series') {
         job = openTitle(type,value,want);
       }
     }
