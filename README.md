@@ -1,6 +1,8 @@
 # Magnet Finder
 
-A static, dependency-free web app for searching Cinemeta movie/series metadata and requesting Torrentio streams. Converts valid BitTorrent v1 info hashes into magnet URIs. Only use for material you are authorized to access.
+[Open Magnet Finder](https://s4daharu.github.io/magnet-finder/)
+
+Search movie and TV metadata by title or IMDb ID, then inspect provider-reported releases. Magnet Finder uses Cinemeta for title data and Torrentio for release listings and creates magnet links from valid BitTorrent v1 info hashes. Use it only for material you’re authorized to access. The app does not download files; opening a magnet link requires a separate BitTorrent client.
 
 ## GitHub Pages
 1. Create a public repository, e.g. `magnet-finder`.
