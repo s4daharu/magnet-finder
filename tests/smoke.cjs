@@ -27,7 +27,7 @@ function fixture(fetch, initialStorage = {}, navigate = false) {
   const location = new URL('https://example.invalid/');
   const history = {state:null, pushState(state, _, url) {this.state=state; location.href=new URL(url,location);},
     replaceState(state, _, url) {this.pushState(state, _, url);}};
-  const app = runInNewContext(script + '\n({applyRoute, searchMedia, readMedia, readEpisodes, parseStreams, providerArray, filterReleases, episodeIndex, normalizeQuery, normalizeSaved, defaultFilters, selectMedia, loadStreams, parseRelease, readSaved, normalizePrefs, parseRoute})', {
+  const app = runInNewContext(script + '\n({applyRoute, searchMedia, readMedia, readEpisodes, parseStreams, providerArray, filterReleases, episodeIndex, normalizeQuery, normalizeSaved, defaultFilters, selectMedia, loadStreams, parseRelease, readSaved, normalizePrefs, parseRoute, torrentioBaseUrl, buildMagnet, normalizeProviderOpts, responseCache, sanitizeHandoffUrl, resolveHandoffUrl, markGrabbed, isHashGrabbed, isStreamGrabbed, normalizeRecent})', {
     document: {getElementById: get, createElement: makeNode, documentElement:{dataset:{}}},
     localStorage:{getItem:k=>storage.get(k) ?? null,setItem:(k,v)=>storage.set(k,v)},
     matchMedia:()=>({matches:true}), fetch, setTimeout, clearTimeout, AbortController, URL, URLSearchParams,
@@ -355,4 +355,201 @@ test('search completion does not overwrite a draft typed during the request', as
   assert.equal(get('query').value,'unsubmitted draft');
   assert.equal(get('type').value,'series');
   assert.equal(get('mediaResults').children.length,1);
+});
+
+test('detects season packs and complete series packs and uses pack title instead of episode filename', () => {
+  const {app} = fixture();
+  const h = n => n.repeat(40);
+  const ep = app.parseRelease({
+    infoHash: h('1'),
+    title: 'Show.S01E01.1080p.WEB-DL\n👤 50 💾 1.5 GB',
+    behaviorHints: {filename: 'Show.S01E01.1080p.WEB-DL.mkv'},
+  });
+  const season = app.parseRelease({
+    infoHash: h('2'),
+    title: 'Show.S01.1080p.BluRay.x265\nShow.S01E01.mkv\n👤 80 💾 24 GB',
+    behaviorHints: {filename: 'Show.S01E01.mkv'},
+    fileIdx: 0,
+  });
+  const series = app.parseRelease({
+    infoHash: h('3'),
+    title: 'Show.S01-S05.COMPLETE.1080p.BluRay\nSeason 1/Show.S01E01.mkv\n👤 120 💾 110 GB',
+    behaviorHints: {filename: 'Show.S01E01.mkv'},
+    fileIdx: 0,
+  });
+  assert.equal(ep.packScope, 'episode');
+  assert.equal(ep.name, 'Show.S01E01.1080p.WEB-DL.mkv');
+  assert.equal(season.packScope, 'season');
+  assert.equal(season.name, 'Show.S01.1080p.BluRay.x265');
+  assert.equal(series.packScope, 'series');
+  assert.equal(series.name, 'Show.S01-S05.COMPLETE.1080p.BluRay');
+  assert.equal(app.filterReleases([ep, season, series], app.defaultFilters(), 'provider', 'episode').length, 3);
+  assert.deepEqual(plain(app.filterReleases([ep, season, series], app.defaultFilters(), 'provider', 'season')).map(r => r.packScope), ['season']);
+  assert.deepEqual(plain(app.filterReleases([ep, season, series], app.defaultFilters(), 'provider', 'series')).map(r => r.packScope), ['series']);
+});
+
+test('deep links support season pack and complete series scopes for series only', () => {
+  const {app} = fixture();
+  assert.deepEqual(plain(app.parseRoute('#/t/series/tt1234567/season/2')), {
+    kind: 't', type: 'series', value: 'tt1234567', want: {scope: 'season', season: 2},
+  });
+  assert.deepEqual(plain(app.parseRoute('#/t/series/tt1234567/complete')), {
+    kind: 't', type: 'series', value: 'tt1234567', want: {scope: 'series'},
+  });
+  assert.equal(app.parseRoute('#/t/movie/tt1234567/complete'), null);
+  assert.equal(app.parseRoute('#/t/movie/tt1234567/season/1'), null);
+});
+
+test('switching between episode, season pack, and full series reuses anchor stream without redundant fetches', async () => {
+  const calls = [];
+  const streams = [
+    {infoHash: '1'.repeat(40), title: 'Show.S01E01.1080p\n👤 40 💾 1.2 GB'},
+    {infoHash: '2'.repeat(40), title: 'Show.S01.1080p.BluRay\nShow.S01E01.mkv\n👤 90 💾 20 GB', fileIdx: 0},
+    {infoHash: '3'.repeat(40), title: 'Show.Complete.Series.S01-S03.1080p\nShow.S01E01.mkv\n👤 60 💾 60 GB', fileIdx: 0},
+  ];
+  const {app, get, location} = fixture(async url => {
+    const path = new URL(url).pathname;
+    calls.push(path);
+    return response(path.startsWith('/meta')
+      ? {meta: {...item, type: 'series', videos: [{season: 1, episode: 1}, {season: 2, episode: 1}]}}
+      : {streams});
+  }, {}, true);
+  await app.selectMedia({...item, type: 'series'});
+  assert.equal(get('torrentResults').children.length, 3);
+  await get('scopeSeason').onclick();
+  assert.equal(location.hash, '#/t/series/tt1234567/season/1');
+  assert.equal(get('episodeField').hidden, true);
+  assert.equal(get('torrentResults').children.length, 1);
+  await get('scopeSeries').onclick();
+  assert.equal(location.hash, '#/t/series/tt1234567/complete');
+  assert.equal(get('episodePickers').hidden, true);
+  assert.equal(get('torrentResults').children.length, 1);
+  assert.deepEqual(calls, ['/meta/series/tt1234567.json', '/stream/series/tt1234567:1:1.json']);
+});
+
+test('parses audio/video/language tags and filters by structured language', () => {
+  const {app} = fixture();
+  const h = n => n.repeat(40);
+  const r1 = app.parseRelease({infoHash: h('a'), title: 'Movie.2025.2160p.WEB-DL.DDP5.1.Atmos.AV1.Multi.🇮🇳.Hindi.mkv\n👤 95 💾 8.2 GB'});
+  const r2 = app.parseRelease({infoHash: h('b'), title: 'Movie.2025.1080p.BluRay.TrueHD.English.mkv\n👤 40 💾 12 GB'});
+  assert.equal(r1.tags.includes('Atmos'), true);
+  assert.equal(r1.tags.includes('AV1'), true);
+  assert.equal(r1.tags.includes('DDP5.1'), true);
+  assert.equal(r1.languages.includes('Hindi'), true);
+  assert.equal(r1.languages.includes('Multi'), true);
+  assert.equal(r2.tags.includes('TrueHD'), true);
+  assert.equal(r2.languages.includes('English'), true);
+  const hindiOnly = app.filterReleases([r1, r2], {...app.defaultFilters(), lang: 'Hindi'}, 'provider');
+  assert.equal(hindiOnly.length, 1);
+  assert.equal(hindiOnly[0].hash, h('a'));
+});
+
+test('in-memory cache serves repeat episode lookups and refresh bypasses cache', async () => {
+  let streamCalls = 0;
+  const {app, get} = fixture(async url => {
+    const path = new URL(url).pathname;
+    if (path.startsWith('/meta')) return response({meta: {...item, type: 'series', videos: [{season: 1, episode: 1}, {season: 1, episode: 2}]}});
+    streamCalls++;
+    return response({streams: [{infoHash: String(streamCalls).repeat(40), title: 'Ep 1080p'}]});
+  });
+  await app.selectMedia({...item, type: 'series'});
+  assert.equal(streamCalls, 1);
+  await get('nextEpisode').onclick();
+  assert.equal(streamCalls, 2);
+  await get('previousEpisode').onclick();
+  assert.equal(streamCalls, 2);
+  await get('refreshReleases').onclick();
+  assert.equal(streamCalls, 3);
+});
+
+test('readEpisodes preserves air dates and flags unreleased episodes', () => {
+  const {app} = fixture();
+  const rows = app.readEpisodes([
+    {season: 1, episode: 1, title: 'Pilot', released: '2020-05-01T00:00:00.000Z'},
+    {season: 1, episode: 2, title: 'Future Ep', released: '2099-12-31T00:00:00.000Z'},
+  ]);
+  assert.equal(rows[0].released, '2020-05-01');
+  assert.equal(rows[0].unreleased, false);
+  assert.equal(rows[1].released, '2099-12-31');
+  assert.equal(rows[1].unreleased, true);
+});
+
+test('provider options configure Torrentio path and optional fallback trackers', () => {
+  const {app, get} = fixture();
+  assert.equal(app.torrentioBaseUrl(), 'https://torrentio.strem.fun');
+  get('optExcludeCam').checked = true;
+  get('optExtraTrackers').checked = true;
+  get('optPriorityLang').value = 'hindi';
+  get('quality').value = 'all';
+  get('languageFilter').value = 'all';
+  get('maxSize').value = '';
+  get('minSeeds').value = '';
+  get('releaseFilter').value = '';
+  get('filterForm').handlers.submit({preventDefault() {}});
+  assert.equal(app.torrentioBaseUrl(), 'https://torrentio.strem.fun/language=hindi|qualityfilter=cam,scr');
+  const magnet = app.buildMagnet('a'.repeat(40), 'Fixture', []);
+  assert.match(magnet, /tracker\.opentrackr\.org/);
+});
+
+test('double-episode releases stay episode scope while 3+ episode ranges classify as season packs', () => {
+  const {app} = fixture();
+  const h = n => n.repeat(40);
+  const doubleEp = app.parseRelease({infoHash: h('c'), title: 'Show.S01E01-E02.1080p.WEB-DL\n👤 30 💾 2.8 GB'});
+  const seasonRange = app.parseRelease({infoHash: h('d'), title: 'Show.S01E01-E08.1080p.WEB-DL\n👤 50 💾 14 GB'});
+  assert.equal(doubleEp.packScope, 'episode');
+  assert.equal(seasonRange.packScope, 'season');
+});
+
+test('custom hand-off URLs allow http/https templates and reject unsafe schemes', () => {
+  const {app} = fixture();
+  assert.equal(app.sanitizeHandoffUrl('javascript:alert(1)'), '');
+  assert.equal(app.sanitizeHandoffUrl('https://real-debrid.com/torrents'), 'https://real-debrid.com/torrents');
+  const resolved = app.resolveHandoffUrl('https://box.example/add?m={magnet}&h={hash}', 'magnet:?xt=urn:btih:abc', 'a'.repeat(40));
+  assert.match(resolved, /^https:\/\/box\.example\/add\?m=magnet%3A/);
+  assert.match(resolved, new RegExp('&h=' + 'a'.repeat(40) + '$'));
+});
+
+test('deep scan merges and deduplicates season packs from additional anchor episodes', async () => {
+  const calls = [];
+  const {app, get} = fixture(async url => {
+    const path = new URL(url).pathname;
+    calls.push(path);
+    if (path.startsWith('/meta')) {
+      return response({meta: {...item, type: 'series', videos: [{season: 1, episode: 1}, {season: 1, episode: 2}, {season: 1, episode: 3}]}});
+    }
+    if (path.endsWith(':1:1.json')) return response({streams: [{infoHash: '1'.repeat(40), title: 'Show.S01E01.1080p'}]});
+    if (path.endsWith(':1:2.json')) return response({streams: [{infoHash: '2'.repeat(40), title: 'Show.S01.1080p.BluRay\nShow.S01E02.mkv', fileIdx: 1}]});
+    return response({streams: [{infoHash: '2'.repeat(40), title: 'Show.S01.1080p.BluRay\nShow.S01E03.mkv', fileIdx: 2}]});
+  });
+  await app.selectMedia({...item, type: 'series'});
+  await get('scopeSeason').onclick();
+  assert.equal(get('torrentResults').children.length, 0);
+  assert.equal(get('deepScanPacks').hidden, false);
+  await get('deepScanPacks').onclick();
+  assert.equal(get('torrentResults').children.length, 1);
+  assert.deepEqual(calls, ['/meta/series/tt1234567.json', '/stream/series/tt1234567:1:1.json', '/stream/series/tt1234567:1:2.json', '/stream/series/tt1234567:1:3.json']);
+});
+
+test('grabbed markers persist per hash and stream and clear for the active title', async () => {
+  const {app, get} = fixture(async () => response({streams: [{infoHash: 'a'.repeat(40), title: 'Fixture 1080p'}]}));
+  await app.selectMedia(item);
+  app.markGrabbed('a'.repeat(40), item.id);
+  assert.equal(app.isHashGrabbed('a'.repeat(40)), true);
+  assert.equal(app.isStreamGrabbed(item.id), true);
+  assert.equal(get('clearGrabbed').hidden, false);
+  get('clearGrabbed').onclick();
+  assert.equal(app.isHashGrabbed('a'.repeat(40)), false);
+  assert.equal(app.isStreamGrabbed(item.id), false);
+});
+
+test('recent searches deduplicate case-insensitively and cap at 8 entries', () => {
+  const {app} = fixture();
+  const rows = [
+    {q: '  Dune  ', type: 'movie'},
+    {q: 'dune', type: 'movie'},
+    ...Array.from({length: 10}, (_, i) => ({q: 'Title ' + i, type: 'all'})),
+  ];
+  const out = app.normalizeRecent(rows);
+  assert.equal(out.length, 8);
+  assert.equal(out[0].q, 'Dune');
 });

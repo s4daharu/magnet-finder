@@ -6,46 +6,41 @@ Search movie and TV metadata by title or IMDb ID, then inspect provider-reported
 
 ## GitHub Pages
 1. Create a public repository, e.g. `magnet-finder`.
-2. Upload `index.html`, `.nojekyll`, and optionally this README to the root of the `main` branch.
+2. Upload `index.html`, `manifest.webmanifest`, `sw.js`, `icon.svg`, `.nojekyll`, and optionally this README to the root of the `main` branch.
 3. Open Settings → Pages. Under Build and deployment choose Deploy from a branch, then `main` and `/ (root)`, and Save.
 4. Open the site URL displayed by GitHub, normally `https://YOUR-USERNAME.github.io/magnet-finder/`.
 
 For local development, run `python -m http.server 8000` in this folder, then visit `http://localhost:8000`.
 
-Run the synthetic regression tests with `node --test tests/smoke.cjs` (Node.js 20+). Tests make no live provider requests. They exercise provider parsing, filter boundaries, saved titles, refresh recovery, and cancellation with synthetic browser fixtures.
+Run the synthetic regression tests with `node --test tests/smoke.cjs` (Node.js 18+). Tests make no live provider requests. They exercise provider parsing, season/series pack detection, language/audio tags, in-memory caching, filter boundaries, saved titles, refresh recovery, and cancellation with synthetic browser fixtures.
 
-## Layout
-Mobile uses a single column with a sticky sort/filter bar and a bottom-sheet filter dialog. Desktop (900px+) shows a poster grid on search and a two-column title view: a sidebar (title, save, episodes, refresh) beside the release list. The sidebar stays in view on taller screens. Seed counts carry a colour dot (20+ green, 3+ amber, under 3 red).
+## Layout & UX
+- **Mobile-first**: Single-column workspace with a compact sticky title bar on scroll, title-first scannable release cards, a thumb-zone floating bottom dock (`Filters`, quick sort toggle, `↑ Top`), bottom-sheet filter dialog, clipboard **Paste** shortcut, skeleton loaders, and non-shifting toast notifications.
+- **Desktop (`900px+`)**: Poster grid on search and a sticky two-column title workspace with horizontal **Season pills**, a scrollable **Episode list** showing air dates and upcoming markers, a **Compact / Cards** density toggle, and keyboard shortcuts (`/` search, `j`/`k` navigate releases, `c` copy magnet, `f` filters, `[`/`]` step episodes).
+- Seed counts carry a colour dot (20+ green, 3+ amber, under 3 red).
 
-## Links, best match and defaults
-- Titles and searches have shareable URLs (`#/s/all/dune`, `#/t/series/tt0903747/1/2`), and the browser or Android Back button returns from a title to its search. A shared search link includes its search text. If a linked episode is not listed, choose an episode before torrents are requested.
-- **Best match** ranks releases by quality, seeders, source tags (BluRay, WEB-DL, REMUX, HEVC, HDR, DV) and size, and buries CAM/TS rips. Detected tags show on each release.
-- **Filters → Save as my default** stores filters and sort on this device so every new title opens with them. **Forget default** clears them; **Reset** still clears everything for the current title.
+## TV Season Packs, Full Series & Deep Links
+- TV shows include a **Release scope** switcher: **Episode**, **Season pack**, and **Full series**. Multi-file packs display their pack title (instead of an inner episode filename) with a `Season pack` or `Complete series` badge and reuse already-fetched anchor streams without redundant requests.
+- Shareable deep links work for searches, movies, episodes, season packs, and complete series (`#/s/all/dune`, `#/t/series/tt0903747/1/2`, `#/t/series/tt0903747/season/1`, `#/t/series/tt0903747/complete`), with a one-tap **Share** button on every title page.
+- **Best match** ranks releases by quality, seeders, source/codec/audio tags (`BluRay`, `WEB-DL`, `REMUX`, `HEVC`, `AV1`, `HDR`, `DV`, `Atmos`, `TrueHD`, `DTS-HD`, `DDP5.1`) and size (without penalizing large season/series packs), and buries `CAM/TS` rips.
 
-## Release workspace
-Select a poster card to focus on its releases, or **Change title** to return to the previous search. On TV titles, **Previous episode** and **Next episode** span available seasons without resetting sort or applied filters.
+## Filters, Provider Options & Caching
+- **Filters & options** supports quality, structured **Language** filtering (`Multi`, `English`, `Hindi`, `Tamil`, `Telugu`, `Spanish`, `French`, `German`, `Italian`, `Japanese`, `Korean`), exclusive size limits (GB), minimum seeders, and free-text release matching.
+- **Provider & magnet options** (inside the filter sheet) lets you exclude CAM/Screener releases at Torrentio's source, set a Torrentio priority language, and optionally append fallback public trackers to magnet links.
+- **Filters → Save as my default** stores filters and sort on this device so every new title opens with them.
+- **Session cache**: Cinemeta and Torrentio responses are cached in memory (up to 50 entries, 10-minute TTL) for instant Back/Forward and episode switching; **Refresh releases** explicitly bypasses the cache.
+- **Saved titles**: Save up to 100 titles on-device, with JSON **Export** and schema-validated **Import**.
 
-Quick presets replace the current sort and filters. **Filters** stages edits until Apply, and applied chips can be removed individually. Size limits are exclusive and use decimal GB, so **1080p under 3 GB** excludes both exactly 3 GB and unknown sizes.
-
-## Workspace improvements
-
-- Paste an IMDb title URL, IMDb ID, or title. Press / to focus search on the search screen.
-- Save up to 100 titles using **Save title**; reopen or remove them from **Saved titles**.
-- Choose **System**, **Dark**, or **Light** appearance. Theme and explicitly saved titles use browser local storage; without storage, changes are session-only.
-- Set a minimum reported seed count in **Filters**. Unknown seed counts are excluded when a minimum is applied, including zero.
-- **Refresh releases** requests the current title/episode again without resetting filters or sort, including after an empty result or error. **Reset filters & sort** clears every filter and restores provider order.
-
-## Suggested next iterations
-
-- P1: Browser-based accessibility and responsive layout tests (keyboard, mobile, contrast, screen reader announcements).
-- P1: Add bounded in-memory caching with explicit refresh. Superseded provider requests are already cancelled.
-- P2: Optional export/import of saved titles with schema validation and preview.
-- P2: Manual magnet URI inspector for user-supplied links, with hash validation and tracker transparency.
-- P2: Offline application shell, with clear indication that provider requests require connectivity.
+## PWA, Grabbed Tracking & Hand-Off
+- **Installable PWA**: Includes `manifest.webmanifest`, `icon.svg`, and a shell-only `sw.js` service worker for Add to Home Screen support plus an offline banner when disconnected.
+- **Grabbed tracking**: Copying or opening a magnet marks that release and episode with a `Grabbed ✓` indicator (with a per-title **Clear grabbed markers** action).
+- **Deep-scan packs**: In **Season pack** or **Full series** mode, **Scan more episodes** checks additional anchor episodes and merges/deduplicates packs by info hash.
+- **Custom hand-off & info hash**: Configure an optional `http`/`https` hand-off URL template (`{magnet}` or `{hash}`) in Provider & magnet options for seedboxes or debrid web UIs, or copy the raw 40-char BTIH info hash inside **Release details**.
+- **Mobile polish**: Custom themed bottom-sheet dropdowns with drag-down-to-dismiss, recent search chips, quick search clear (`×`), clickable IMDb title link, and prev/next episode buttons in the mobile sticky bar.
 
 ## Limitations
 - No backend, API keys, accounts, trackers of our own, or torrent download engine. Magnet links require a torrent client; multi-file torrents open the whole bundle.
-- Third-party APIs may change, rate-limit, or reject cross-origin requests. This app deliberately has no public CORS proxy. Live sample checks for title search, IMDb lookup, series metadata, and movie and episode results returned CORS headers that permit GitHub Pages. This is not an availability guarantee.
-- Quality, size and seeders are parsed from provider text, and may be missing or stale. Language filtering is a text search, not authoritative audio metadata.
-- Deduplication uses the torrent info hash; distinct files in the same bundle are grouped as one torrent. Only v1-compatible 40-character hexadecimal hashes are accepted. Malformed rows are skipped; a malformed response envelope is reported separately from an empty result.
-- Search requests go directly from the browser to Cinemeta, and selected title/episode IDs go to Torrentio. Poster images go to external image hosts without a referrer. No analytics or automatic search history is included. Only explicitly saved titles, the appearance preference, and explicitly saved filter defaults are stored locally.
+- Third-party APIs may change, rate-limit, or reject cross-origin requests. This app deliberately has no public CORS proxy.
+- Quality, size, seeders, pack scopes, and audio/language tags are parsed from provider text, and may be missing or stale.
+- Deduplication uses the torrent info hash; only v1-compatible 40-character hexadecimal hashes are accepted.
+- Search requests go directly from the browser to Cinemeta, and selected title/episode IDs go to Torrentio. Poster images go to external image hosts without a referrer. No analytics or automatic search history is included.

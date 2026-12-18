@@ -5,210 +5,1382 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0d0c0f">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon.svg">
 <title>Magnet Finder</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20width%3D%2224%22%20height%3D%2224%22%20rx%3D%226%22%20fill%3D%22%23f0c987%22%2F%3E%3Cg%20stroke%3D%22%2324180d%22%20stroke-width%3D%221.5%22%20fill%3D%22none%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%225%22%20y%3D%225%22%20width%3D%2214%22%20height%3D%2214%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M8%205v14m8-14v14M5%2010h3m-3%204h3m8-4h3m-3%204h3m-9-4%204%202-4%202z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
 <style>
-:root{color-scheme:dark;--bg:#0f0e11;--panel:#17151a;--surface:#221f26;--line:#34303a;--text:#f6f0e8;--muted:#b5abad;--accent:#f0c987;--ink:#24180d;--tint:#2e2418;--danger:#ffb5ad;--good:#8fd6a0;--shadow:0 20px 60px #0005}
-:root[data-theme="light"]{color-scheme:light;--bg:#f4efe8;--panel:#fffaf3;--surface:#f3ece1;--line:#d6c9bb;--text:#251f22;--muted:#61534f;--accent:#7a4522;--ink:#fff8eb;--tint:#f4e2c8;--danger:#99251f;--good:#2f7a45;--shadow:0 18px 50px #3e211018}
-@media(prefers-color-scheme:light){:root:not([data-theme="dark"]):not([data-theme="light"]){color-scheme:light;--bg:#f4efe8;--panel:#fffaf3;--surface:#f3ece1;--line:#d6c9bb;--text:#251f22;--muted:#61534f;--accent:#7a4522;--ink:#fff8eb;--tint:#f4e2c8;--danger:#99251f;--good:#2f7a45;--shadow:0 18px 50px #3e211018}}
+:root{
+  color-scheme:dark;
+  --bg:#0d0c0f;
+  --panel:#16141a;
+  --surface:#211e27;
+  --surface-2:#2a2632;
+  --line:#332e3c;
+  --text:#f7f2eb;
+  --muted:#ada3a9;
+  --accent:#f0c987;
+  --ink:#22160c;
+  --tint:#2d2316;
+  --danger:#ff9b93;
+  --good:#7fd694;
+  --info:#8ec5ff;
+  --shadow:0 20px 60px #0006;
+  --radius-lg:20px;
+  --radius-md:14px;
+  --radius-sm:10px;
+  --select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23f0c987' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5.5 7.5 4.5 4.5 4.5-4.5'/%3E%3C/svg%3E");
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f5f0e9;
+  --panel:#fffbf5;
+  --surface:#f1e9de;
+  --surface-2:#e7ddd0;
+  --line:#d6c9b9;
+  --text:#221c1f;
+  --muted:#645753;
+  --accent:#7e4722;
+  --ink:#fff9ef;
+  --tint:#f4e3ca;
+  --danger:#a3241d;
+  --good:#27753e;
+  --info:#1c5ca8;
+  --shadow:0 18px 50px #3e21101a;
+  --select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%237e4722' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5.5 7.5 4.5 4.5 4.5-4.5'/%3E%3C/svg%3E");
+}
+@media(prefers-color-scheme:light){
+  :root:not([data-theme="dark"]):not([data-theme="light"]){
+    color-scheme:light;
+    --bg:#f5f0e9;
+    --panel:#fffbf5;
+    --surface:#f1e9de;
+    --surface-2:#e7ddd0;
+    --line:#d6c9b9;
+    --text:#221c1f;
+    --muted:#645753;
+    --accent:#7e4722;
+    --ink:#fff9ef;
+    --tint:#f4e3ca;
+    --danger:#a3241d;
+    --good:#27753e;
+    --info:#1c5ca8;
+    --shadow:0 18px 50px #3e21101a;
+  --select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%237e4722' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5.5 7.5 4.5 4.5 4.5-4.5'/%3E%3C/svg%3E");
+  }
+}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
-main{max-width:1180px;margin:auto;padding:0 max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font:15.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-text-size-adjust:100%;
+  -webkit-tap-highlight-color:transparent;
+}
+main{
+  max-width:1240px;
+  margin:auto;
+  padding:0 max(14px,env(safe-area-inset-right)) max(88px,calc(48px + env(safe-area-inset-bottom))) max(14px,env(safe-area-inset-left));
+}
 h1,h2,h3,p{margin:0}
 p,.sub,.status{color:var(--muted)}
-.sub{font-size:.86rem;overflow-wrap:anywhere}
+.sub{font-size:.84rem;overflow-wrap:anywhere}
 a{color:var(--accent)}
-header{height:64px;display:flex;align-items:center;gap:12px;margin-bottom:18px}
-.brand{display:flex;align-items:center;gap:11px;font-weight:700;letter-spacing:-.02em}
-.logo{width:36px;height:36px;border-radius:11px;background:var(--accent);color:var(--ink);display:grid;place-items:center;flex:none}
-.logo svg{width:23px;height:23px}
-.theme-control{margin-inline-start:auto;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.83rem}
-button,input,select,a.action{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 14px;min-height:44px;transition:border-color .15s,background .15s}
-button,a.action{cursor:pointer;text-decoration:none;font-weight:650}
+
+/* Header */
+header{
+  height:56px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-bottom:12px;
+}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-weight:750;
+  font-size:1rem;
+  letter-spacing:-.02em;
+}
+.logo{
+  width:34px;
+  height:34px;
+  border-radius:10px;
+  background:var(--accent);
+  color:var(--ink);
+  display:grid;
+  place-items:center;
+  flex:none;
+}
+.logo svg{width:21px;height:21px}
+.theme-control{
+  margin-inline-start:auto;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  color:var(--muted);
+  font-size:.82rem;
+}
+.theme-control span{display:none}
+
+/* Controls */
+button,input,select,a.action{
+  font:inherit;
+  color:var(--text);
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:8px 13px;
+  min-height:42px;
+  transition:border-color .15s,background .15s,transform .1s;
+}
+button,a.action{cursor:pointer;text-decoration:none;font-weight:620}
 button:hover,a.action:hover{border-color:var(--accent)}
-button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,#selectedTitle:focus-visible,.torrent h3:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-button:disabled,button[aria-disabled="true"]{opacity:.5;cursor:default}
-button.primary{background:var(--accent);color:var(--ink);border-color:var(--accent);font-weight:750}
+button:active,a.action:active{transform:scale(.985)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,#selectedTitle:focus-visible,.torrent h3:focus-visible,.torrent:focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+button:disabled,button[aria-disabled="true"]{opacity:.48;cursor:default;transform:none}
+button.primary{
+  background:var(--accent);
+  color:var(--ink);
+  border-color:var(--accent);
+  font-weight:750;
+}
 .ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.ghost:hover{color:var(--text);background:var(--surface)}
+.icon-btn{
+  padding:0 11px;
+  min-width:42px;
+  display:inline-grid;
+  place-items:center;
+}
 input,select{min-width:0;max-width:100%}
-.status[data-busy="1"]::before{content:"";display:inline-block;width:.9em;height:.9em;margin-inline-end:8px;vertical-align:-.12em;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+select{
+  appearance:none;
+  -webkit-appearance:none;
+  cursor:pointer;
+  font-weight:580;
+  padding-inline:12px 36px;
+  background-color:var(--surface);
+  background-image:var(--select-arrow);
+  background-repeat:no-repeat;
+  background-position:right 11px center;
+  background-size:15px 15px;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  overflow:hidden;
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--text) 6%,transparent);
+}
+select:hover{
+  background-color:var(--surface-2);
+  border-color:color-mix(in srgb,var(--accent) 65%,var(--line));
+}
+select:focus-visible{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent);
+}
+select:disabled{opacity:.48;cursor:default}
+select option{
+  background-color:var(--panel);
+  color:var(--text);
+  font-weight:500;
+}
+#theme{
+  min-height:36px;
+  padding:5px 32px 5px 12px;
+  border-radius:999px;
+  font-size:.82rem;
+  background-position:right 10px center;
+}
+#filterForm select,#filterForm input:not([type="checkbox"]){
+  background-color:var(--bg);
+}
+#filterForm select:hover{
+  background-color:var(--surface);
+}
+.native-select-hidden{
+  position:absolute!important;
+  width:1px!important;
+  height:1px!important;
+  min-height:0!important;
+  padding:0!important;
+  margin:0!important;
+  border:0!important;
+  opacity:0!important;
+  pointer-events:none!important;
+  overflow:hidden!important;
+  clip-path:inset(50%)!important;
+}
+.select-trigger{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  width:100%;
+  min-width:0;
+  text-align:start;
+  font-weight:580;
+  color:var(--text);
+  background-color:var(--surface);
+  background-image:var(--select-arrow);
+  background-repeat:no-repeat;
+  background-position:right 11px center;
+  background-size:15px 15px;
+  padding:8px 36px 8px 12px;
+  min-height:42px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--text) 6%,transparent);
+}
+.select-trigger .select-label{
+  display:block;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.select-trigger:hover{
+  background-color:var(--surface-2);
+  border-color:color-mix(in srgb,var(--accent) 65%,var(--line));
+}
+.select-trigger:focus-visible{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent);
+}
+.select-trigger.select-pill{
+  width:auto;
+  min-height:36px;
+  padding:5px 32px 5px 13px;
+  border-radius:999px;
+  font-size:.82rem;
+  background-position:right 10px center;
+}
+#searchForm .select-trigger{
+  border-color:transparent;
+  border-radius:11px;
+  font-size:.88rem;
+  padding:8px 34px 8px 12px;
+}
+.toolbar .select-trigger{
+  min-height:38px;
+  padding:6px 34px 6px 12px;
+  font-size:.84rem;
+  border-radius:11px;
+}
+#filterForm .select-trigger{
+  background-color:var(--bg);
+}
+#filterForm .select-trigger:hover{
+  background-color:var(--surface);
+}
+#pickerDialog{
+  padding:14px 14px max(16px,env(safe-area-inset-bottom));
+}
+.picker-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:10px;
+  padding:0 2px;
+}
+#pickerTitle{
+  font:normal 1.25rem/1.15 Georgia,serif;
+  letter-spacing:-.025em;
+  color:var(--text);
+}
+#pickerClose{
+  min-height:34px;
+  min-width:34px;
+  padding:0;
+  border-radius:999px;
+  font-size:1.05rem;
+  line-height:1;
+}
+#pickerSearch{
+  width:100%;
+  min-height:38px;
+  padding:6px 12px;
+  margin-bottom:10px;
+  border-radius:11px;
+  background:var(--bg);
+  font-size:.88rem;
+}
+#pickerOptions{
+  display:grid;
+  gap:5px;
+  max-height:min(58vh,420px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:2px;
+}
+.picker-option{
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  text-align:start;
+  padding:10px 13px;
+  min-height:44px;
+  border-radius:12px;
+  background:var(--surface);
+  border:1px solid transparent;
+  color:var(--text);
+  font-weight:560;
+  font-size:.92rem;
+}
+.picker-option:hover{
+  background:var(--surface-2);
+  border-color:color-mix(in srgb,var(--accent) 45%,var(--line));
+}
+.picker-option[aria-selected="true"]{
+  background:var(--tint);
+  border-color:var(--accent);
+  color:var(--accent);
+  font-weight:700;
+}
+.picker-option .picker-check{
+  flex:none;
+  font-size:.95rem;
+  opacity:0;
+}
+.picker-option[aria-selected="true"] .picker-check{opacity:1}
+@media(min-width:691px){
+  .toolbar .select-trigger{width:10.5rem}
+  #pickerDialog{
+    width:min(23rem,calc(100% - 28px));
+    padding:16px;
+    border-radius:18px;
+  }
+}
+.status[data-busy="1"]::before{
+  content:"";
+  display:inline-block;
+  width:.85em;
+  height:.85em;
+  margin-inline-end:8px;
+  vertical-align:-.12em;
+  border:2px solid var(--line);
+  border-top-color:var(--accent);
+  border-radius:50%;
+  animation:spin .8s linear infinite;
+}
 @keyframes spin{to{transform:rotate(360deg)}}
 .error{color:var(--danger)}
-.hero{position:relative;isolation:isolate;overflow:hidden;padding:clamp(26px,6vw,68px) clamp(18px,5vw,60px);border-radius:24px;border:1px solid var(--line);background:radial-gradient(circle at 88% 0,var(--tint),transparent 58%),var(--panel)}
-.hero::after{content:"";position:absolute;z-index:-1;right:-110px;top:-110px;width:360px;height:360px;border-radius:50%;border:1px solid var(--accent);opacity:.3;box-shadow:0 0 0 30px #0000,0 0 0 31px color-mix(in srgb,var(--accent) 45%,transparent),0 0 0 76px #0000,0 0 0 77px color-mix(in srgb,var(--accent) 25%,transparent)}
-.intro h1{font:normal clamp(2.3rem,7vw,4.5rem)/1 Georgia,serif;letter-spacing:-.055em;overflow-wrap:anywhere}
+
+/* Search Hero */
+.hero{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  padding:clamp(22px,5vw,56px) clamp(16px,4.5vw,52px);
+  border-radius:var(--radius-lg);
+  border:1px solid var(--line);
+  background:radial-gradient(circle at 88% 0,var(--tint),transparent 60%),var(--panel);
+}
+.hero::after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  right:-110px;
+  top:-110px;
+  width:340px;
+  height:340px;
+  border-radius:50%;
+  border:1px solid var(--accent);
+  opacity:.25;
+  box-shadow:0 0 0 30px #0000,0 0 0 31px color-mix(in srgb,var(--accent) 40%,transparent),0 0 0 74px #0000,0 0 0 75px color-mix(in srgb,var(--accent) 20%,transparent);
+}
+.intro h1{
+  font:normal clamp(2rem,6.5vw,4.1rem)/1.02 Georgia,serif;
+  letter-spacing:-.05em;
+  overflow-wrap:anywhere;
+}
 .intro h1 em{color:var(--accent)}
-.intro p{margin-top:12px;max-width:34rem}
-#searchForm{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin-top:24px;max-width:780px;padding:8px;border:1px solid var(--line);border-radius:18px;background:var(--bg)}
-#searchForm:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
-#searchForm input,#searchForm select{border-color:transparent}
-#searchForm input{padding-inline:14px}
-#searchForm button{min-width:112px}
-.catalog-head .status:not(:empty){margin:20px 0 12px}
-.title-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:18px 14px}
-.media{display:flex;flex-direction:column;gap:9px;min-width:0;padding:0;background:none;border:0;text-align:start;min-height:0}
-.poster,.placeholder{width:100%;aspect-ratio:2/3;height:auto;border-radius:12px;object-fit:cover;background:var(--surface);border:1px solid var(--line);transition:transform .2s,border-color .2s}
+.intro p{margin-top:10px;max-width:34rem;font-size:.94rem}
+
+#searchForm{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:8px;
+  margin-top:20px;
+  max-width:820px;
+  padding:7px;
+  border:1px solid var(--line);
+  border-radius:16px;
+  background:var(--bg);
+}
+#searchForm:focus-within{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent);
+}
+.search-input-wrap{
+  grid-column:1/-1;
+  display:flex;
+  align-items:center;
+  gap:4px;
+  min-width:0;
+}
+#searchForm input{
+  flex:1;
+  border-color:transparent;
+  background:transparent;
+  padding-inline:10px;
+}
+#pasteQuery{
+  flex:none;
+  min-height:36px;
+  padding:4px 10px;
+  font-size:.8rem;
+  border-radius:9px;
+}
+#searchForm select{border-color:transparent;border-radius:11px;font-size:.88rem;padding-inline:12px 34px}
+#searchForm button[type="submit"]{min-width:104px}
+
+.catalog-head .status:not(:empty){margin:18px 0 12px}
+.title-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px 12px;
+}
+.media{
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  min-width:0;
+  padding:0;
+  background:none;
+  border:0;
+  text-align:start;
+  min-height:0;
+}
+.poster,.placeholder{
+  width:100%;
+  aspect-ratio:2/3;
+  height:auto;
+  border-radius:12px;
+  object-fit:cover;
+  background:var(--surface);
+  border:1px solid var(--line);
+  transition:transform .2s,border-color .2s;
+}
 .placeholder{display:grid;place-items:center;overflow:hidden}
-.placeholder::before{content:"";width:26px;height:36px;border:2px solid var(--accent);border-radius:5px;opacity:.45;background:repeating-linear-gradient(0deg,var(--accent) 0 1px,transparent 1px 6px) left 4px center/2px 26px no-repeat,repeating-linear-gradient(0deg,var(--accent) 0 1px,transparent 1px 6px) right 4px center/2px 26px no-repeat}
-.media:hover .poster,.media:hover .placeholder,.media:focus-visible .poster,.media:focus-visible .placeholder{border-color:var(--accent);transform:translateY(-3px)}
+.placeholder::before{
+  content:"";
+  width:26px;
+  height:36px;
+  border:2px solid var(--accent);
+  border-radius:5px;
+  opacity:.45;
+  background:repeating-linear-gradient(0deg,var(--accent) 0 1px,transparent 1px 6px) left 4px center/2px 26px no-repeat,repeating-linear-gradient(0deg,var(--accent) 0 1px,transparent 1px 6px) right 4px center/2px 26px no-repeat;
+}
+.media:hover .poster,.media:hover .placeholder,.media:focus-visible .poster,.media:focus-visible .placeholder{
+  border-color:var(--accent);
+  transform:translateY(-3px);
+}
 .media .label{display:grid;gap:2px;min-width:0}
-.media .label strong{font-size:.95rem;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#savedSection{margin-top:40px;padding-top:22px;border-top:1px solid var(--line)}
+.media .label strong{
+  font-size:.92rem;
+  line-height:1.25;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+
+/* Saved section */
+#savedSection{margin-top:34px;padding-top:20px;border-top:1px solid var(--line)}
 .saved-head,.sheet-actions,.chips,.presets{display:flex;align-items:center;gap:8px}
-.saved-head{justify-content:space-between;margin-bottom:8px}
-h2{font-size:1.2rem;letter-spacing:-.02em}
-#savedList{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
-#savedList:not(:empty){margin-top:12px}
+.saved-head{justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
+.saved-tools{display:flex;align-items:center;gap:6px}
+.saved-tools button{min-height:34px;padding:4px 10px;font-size:.79rem;border-radius:9px}
+h2{font-size:1.15rem;letter-spacing:-.02em}
+#savedList{display:grid;grid-template-columns:1fr;gap:8px}
+#savedList:not(:empty){margin-top:10px}
 .saved-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
 .saved-row button:first-child{text-align:start;background:var(--panel);overflow-wrap:anywhere}
 .saved-row .sub{display:block}
-.saved-row button:last-child{font-size:.84rem;color:var(--muted)}
-#detail{display:grid;gap:18px;align-items:start}
-.side{display:grid;gap:12px;min-width:0}
+.saved-row button:last-child{font-size:.82rem;color:var(--muted)}
+
+/* Compact Sticky Context Bar (Mobile) */
+#stickyTitleBar{
+  position:sticky;
+  top:0;
+  z-index:12;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:8px 14px;
+  margin:0 -14px 12px;
+  background:color-mix(in srgb,var(--bg) 92%,transparent);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+#stickyTitleBar .sticky-info{min-width:0;flex:1}
+#stickyBarTitle{
+  display:block;
+  font-size:.92rem;
+  font-weight:700;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+#stickyBarSub{
+  display:block;
+  font-size:.76rem;
+  color:var(--accent);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+#stickyBack,#stickyRefresh{min-height:36px;padding:4px 10px;font-size:.82rem;border-radius:10px}
+
+/* Detail Workspace */
+#detail{display:grid;gap:14px;align-items:start}
+.side{display:grid;gap:10px;min-width:0}
 .content{min-width:0}
-.detail-head{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px 14px;align-items:start}
+.detail-head{
+  display:grid;
+  grid-template-columns:64px minmax(0,1fr);
+  gap:8px 12px;
+  align-items:start;
+}
 #selectedPoster .poster,#selectedPoster .placeholder{display:grid}
-.detail-head h1{font:normal clamp(1.7rem,5vw,2.4rem)/1.05 Georgia,serif;letter-spacing:-.04em;margin:2px 0 6px;overflow-wrap:anywhere}
-.detail-actions{grid-column:1/-1;display:flex;gap:8px}
-.detail-actions button{flex:1;min-width:0}
+.detail-head h1{
+  font:normal clamp(1.5rem,4.5vw,2.2rem)/1.08 Georgia,serif;
+  letter-spacing:-.035em;
+  margin:0 0 4px;
+  overflow-wrap:anywhere;
+}
+.detail-actions{
+  grid-column:1/-1;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto auto;
+  gap:6px;
+}
+.detail-actions button{min-height:38px;padding:6px 11px;font-size:.83rem}
 #changeTitle::before{content:"← "}
-#saveTitle[aria-pressed="true"],.preset[aria-pressed="true"],.chip{color:var(--accent);background:var(--tint);border-color:var(--accent)}
-#episodes{padding:12px;border-radius:14px;background:var(--panel);border:1px solid var(--line);display:grid;gap:10px}
-.episode-pickers{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px}
-.episode-pickers label,#filterForm label{display:grid;gap:4px;min-width:0;color:var(--muted);font-size:.88rem}
+#saveTitle[aria-pressed="true"],.preset[aria-pressed="true"],.chip,.scope-tab[aria-pressed="true"],.season-pill[aria-pressed="true"],.ep-item[aria-current="true"]{
+  color:var(--accent);
+  background:var(--tint);
+  border-color:var(--accent);
+}
+
+/* Episodes & Scope Panel */
+#episodes{
+  padding:11px;
+  border-radius:var(--radius-md);
+  background:var(--panel);
+  border:1px solid var(--line);
+  display:grid;
+  gap:9px;
+}
+.scope-tabs{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:5px;
+  padding:3px;
+  border-radius:11px;
+  background:var(--bg);
+  border:1px solid var(--line);
+}
+.scope-tab{
+  padding:5px 6px;
+  min-height:36px;
+  font-size:.79rem;
+  border-radius:8px;
+  border-color:transparent;
+  background:transparent;
+  color:var(--muted);
+  text-align:center;
+}
+.scope-tab[aria-pressed="true"]{font-weight:700}
+.season-pills{
+  display:flex;
+  gap:6px;
+  overflow-x:auto;
+  scrollbar-width:none;
+  padding-bottom:2px;
+}
+.season-pills::-webkit-scrollbar{display:none}
+.season-pill{
+  flex:none;
+  min-height:32px;
+  padding:4px 10px;
+  font-size:.78rem;
+  border-radius:999px;
+}
+.episode-pickers{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.episode-pickers label,#filterForm label{display:grid;gap:4px;min-width:0;color:var(--muted);font-size:.84rem}
 .episode-pickers select{width:100%}
-.episode-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.episode-actions button,#refreshReleases{font-size:.86rem}
+.episode-list{
+  display:none;
+  max-height:260px;
+  overflow-y:auto;
+  gap:4px;
+  padding-right:2px;
+}
+.ep-item{
+  width:100%;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  align-items:baseline;
+  gap:2px 8px;
+  text-align:start;
+  padding:7px 10px;
+  min-height:36px;
+  font-size:.82rem;
+  border-radius:9px;
+  background:var(--surface);
+}
+.ep-num{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:700;font-size:.78rem}
+.ep-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.ep-date{grid-column:2;font-size:.73rem;color:var(--muted)}
+.ep-date.upcoming{color:var(--danger)}
+.episode-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.episode-actions button,#refreshReleases{font-size:.83rem;min-height:38px}
 #refreshReleases{width:100%}
 #lookupStatus:not(:empty) + #lookupRetry{margin-top:10px}
-.toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px 10px;padding:10px 0;background:var(--bg);border-bottom:1px solid var(--line);font-size:.88rem}
-.toolbar label{display:flex;align-items:center;gap:6px}
-.toolbar select{width:10rem}
-.toolbar .status{margin:0}
-#openFilters{border-color:var(--accent);background:var(--tint);color:var(--accent)}
-.presets,.chips{margin:12px 0;flex-wrap:wrap}
-.preset,.chip{padding:6px 13px;min-height:36px;font-size:.82rem;border-radius:24px;white-space:nowrap}
+
+/* Toolbar & Presets */
+.toolbar{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto auto;
+  align-items:center;
+  gap:6px 8px;
+  padding:8px 0;
+  background:var(--bg);
+  border-bottom:1px solid var(--line);
+  font-size:.86rem;
+}
+.toolbar .status{grid-column:1/-1;grid-row:2;margin:0;font-size:.82rem}
+.toolbar label{display:flex;align-items:center;gap:6px;min-width:0}
+.toolbar label span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.toolbar select{width:100%;min-height:38px;padding:6px 34px 6px 12px;font-size:.84rem;border-radius:11px}
+#openFilters{
+  border-color:var(--accent);
+  background:var(--tint);
+  color:var(--accent);
+  min-height:38px;
+  padding:6px 12px;
+  font-size:.84rem;
+}
+#viewModeToggle{display:none;min-height:38px;padding:6px 10px;font-size:.82rem}
+
+.presets{
+  margin:10px 0;
+  flex-wrap:nowrap;
+  overflow-x:auto;
+  scrollbar-width:none;
+  margin-inline:-14px;
+  padding-inline:14px;
+}
+.presets::-webkit-scrollbar{display:none}
+.chips{margin:8px 0;flex-wrap:wrap}
+.preset,.chip{
+  padding:5px 12px;
+  min-height:34px;
+  font-size:.8rem;
+  border-radius:999px;
+  white-space:nowrap;
+  flex:none;
+}
 .chip{max-width:100%;white-space:normal;overflow-wrap:anywhere}
-#resetFilters{margin-inline-start:auto;background:transparent;border-color:transparent;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+#resetFilters{
+  margin-inline-start:auto;
+  background:transparent;
+  border-color:transparent;
+  color:var(--muted);
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
 #resetFilters:hover{color:var(--accent)}
-.torrent{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 18px;padding:14px 16px;margin:0 0 10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;transition:border-color .15s}
+
+/* Skeleton Loader */
+.skeleton-list{display:grid;gap:10px;margin:12px 0}
+.skeleton-card{
+  height:112px;
+  border-radius:var(--radius-md);
+  border:1px solid var(--line);
+  background:linear-gradient(90deg,var(--panel) 25%,var(--surface) 50%,var(--panel) 75%);
+  background-size:200% 100%;
+  animation:shimmer 1.3s ease-in-out infinite;
+}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* Release Cards (Mobile-first scannable layout) */
+.torrent{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:10px;
+  padding:12px 13px;
+  margin:0 0 9px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:var(--radius-md);
+  transition:border-color .15s,background .15s;
+}
 .torrent:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
-.torrent h3{font-size:.98rem;line-height:1.35;margin:8px 0 2px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.torrent .name{white-space:pre-line;overflow-wrap:anywhere;color:var(--muted);font-size:.84rem;margin:6px 0}
-.pill{display:inline-flex;align-items:center;gap:5px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px 9px;margin:0 4px 3px 0;font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
-.pill:first-child{color:var(--accent);background:var(--tint);border-color:transparent;font-weight:700}
-.pill[class*="seeds-"]::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.torrent-main{display:grid;gap:6px;min-width:0}
+.torrent h3{
+  font-size:.93rem;
+  font-weight:680;
+  line-height:1.3;
+  margin:0;
+  overflow-wrap:anywhere;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.meta-row{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:4px;
+}
+.pill{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:7px;
+  padding:2px 7px;
+  font-size:.74rem;
+  color:var(--muted);
+  font-variant-numeric:tabular-nums;
+  line-height:1.35;
+}
+.pill.qual{color:var(--accent);background:var(--tint);border-color:transparent;font-weight:750}
+.pill[class*="seeds-"]::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--muted)}
 .pill.seeds-hi::before{background:var(--good)}
 .pill.seeds-mid::before{background:var(--accent)}
 .pill.seeds-lo::before{background:var(--danger)}
-.default-row{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
 .pill.warn{color:var(--danger);border-color:var(--danger);background:transparent}
-.release-details{color:var(--muted);font-size:.83rem;margin:4px 0}
-.release-details summary{cursor:pointer;padding:6px 0;min-height:32px}
-.actions{display:flex;gap:8px}
-.actions button,.actions a{min-width:124px;font-size:.86rem;display:grid;place-items:center;text-align:center}
+.pill.pack{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 55%,var(--line));background:var(--tint);font-weight:650}
+.pill.lang{color:var(--info);border-color:color-mix(in srgb,var(--info) 35%,var(--line));background:color-mix(in srgb,var(--info) 10%,transparent)}
+.pill.grabbed{color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,var(--line));background:color-mix(in srgb,var(--good) 12%,transparent);font-weight:650}
+#offlineBanner{
+  margin:0 0 12px;
+  padding:9px 13px;
+  border-radius:12px;
+  border:1px solid color-mix(in srgb,var(--danger) 45%,var(--line));
+  background:color-mix(in srgb,var(--danger) 10%,var(--panel));
+  color:var(--danger);
+  font-size:.83rem;
+  font-weight:600;
+}
+#clearQuery{
+  flex:none;
+  min-height:32px;
+  min-width:32px;
+  padding:0;
+  border-radius:999px;
+  font-size:1rem;
+  line-height:1;
+}
+.recent-bar{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:12px;
+}
+.recent-label{font-size:.78rem;color:var(--muted);margin-inline-end:2px}
+.recent-chip{
+  min-height:30px;
+  padding:3px 10px;
+  font-size:.78rem;
+  border-radius:999px;
+  background:var(--surface);
+  color:var(--text);
+}
+#clearRecent{
+  min-height:30px;
+  padding:3px 8px;
+  font-size:.76rem;
+}
+#stickyPrev,#stickyNext{
+  min-height:34px;
+  min-width:34px;
+  padding:0;
+  border-radius:10px;
+  font-size:1rem;
+}
+.ep-grabbed{
+  color:var(--good);
+  font-weight:750;
+  margin-inline-start:4px;
+}
+.hash-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-top:6px;
+  padding:6px 9px;
+  border-radius:8px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  font-size:.77rem;
+  color:var(--muted);
+}
+.hash-row code{
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  color:var(--text);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.hash-row button{
+  min-height:28px;
+  padding:2px 9px;
+  font-size:.74rem;
+  border-radius:7px;
+  flex:none;
+}
+#deepScanPacks{
+  width:100%;
+  margin:4px 0 10px;
+  border-color:color-mix(in srgb,var(--accent) 55%,var(--line));
+  background:var(--tint);
+  color:var(--accent);
+  font-size:.84rem;
+}
+#clearGrabbed{
+  width:100%;
+  font-size:.8rem;
+  min-height:34px;
+  padding:4px 10px;
+}
+
+.torrent .name{
+  white-space:pre-line;
+  overflow-wrap:anywhere;
+  color:var(--muted);
+  font-size:.8rem;
+  margin:6px 0 2px;
+  padding:8px 10px;
+  border-radius:8px;
+  background:var(--bg);
+  border:1px solid var(--line);
+}
+.release-details{color:var(--muted);font-size:.79rem;margin:0}
+.release-details summary{cursor:pointer;padding:2px 0;min-height:28px;display:inline-flex;align-items:center}
+
+.actions{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:7px;
+}
+.actions button,.actions a{
+  min-height:38px;
+  padding:6px 12px;
+  font-size:.83rem;
+  display:inline-grid;
+  place-items:center;
+  text-align:center;
+}
+.actions a.action{padding:6px 13px;white-space:nowrap}
+
 #showMore{width:100%;margin-top:6px}
 #copyStatus{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-dialog{width:min(30rem,calc(100% - 24px));max-height:calc(100% - 24px);padding:22px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:20px;overflow:auto;box-shadow:var(--shadow)}
-dialog::backdrop{background:#0b090dcc;backdrop-filter:blur(3px)}
+
+/* Mobile Floating Bottom Dock */
+#mobileDock{
+  position:fixed;
+  left:50%;
+  bottom:max(12px,env(safe-area-inset-bottom));
+  transform:translateX(-50%);
+  z-index:15;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:6px 8px;
+  border-radius:999px;
+  background:color-mix(in srgb,var(--panel) 94%,transparent);
+  backdrop-filter:blur(12px);
+  border:1px solid var(--line);
+  box-shadow:var(--shadow);
+}
+#mobileDock button{
+  min-height:36px;
+  padding:5px 13px;
+  font-size:.8rem;
+  border-radius:999px;
+  white-space:nowrap;
+  flex:none;
+}
+
+/* Toast */
+#toast{
+  position:fixed;
+  left:50%;
+  bottom:max(66px,calc(58px + env(safe-area-inset-bottom)));
+  transform:translateX(-50%);
+  z-index:30;
+  padding:9px 16px;
+  border-radius:999px;
+  background:var(--text);
+  color:var(--bg);
+  font-size:.84rem;
+  font-weight:650;
+  box-shadow:var(--shadow);
+  pointer-events:none;
+  max-width:calc(100vw - 28px);
+  text-align:center;
+}
+
+/* Bottom Sheet / Modal Dialog */
+dialog{
+  position:fixed;
+  inset:auto 0 0;
+  margin:0;
+  width:100%;
+  max-width:100%;
+  max-height:90vh;
+  max-height:90dvh;
+  padding:14px 16px max(16px,env(safe-area-inset-bottom));
+  background:var(--panel);
+  color:var(--text);
+  border:1px solid var(--line);
+  border-radius:22px 22px 0 0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  box-shadow:var(--shadow);
+}
+dialog::before{
+  content:"";
+  display:block;
+  width:36px;
+  height:4px;
+  border-radius:8px;
+  background:var(--line);
+  margin:0 auto 12px;
+}
+dialog::backdrop{background:#09080bcc;backdrop-filter:blur(3px)}
 body:has(dialog[open]){overflow:hidden}
-#filterForm{display:grid;gap:12px}
-#filterHeading{font:normal 1.9rem/1.1 Georgia,serif;letter-spacing:-.04em}
-.sheet-actions{justify-content:flex-end;position:sticky;bottom:0;padding-top:8px;background:var(--panel)}
-footer{margin-top:36px;padding-top:12px;border-top:1px solid var(--line);font-size:.79rem;color:var(--muted)}
-footer summary{cursor:pointer;width:fit-content;min-height:44px;padding:9px 0}
-footer details p{max-width:58ch;margin:4px 0 10px}
-@media(min-height:590px){.toolbar{position:sticky;top:0;z-index:2}}
+#filterForm{display:grid;gap:11px}
+#filterHeading{font:normal 1.65rem/1.1 Georgia,serif;letter-spacing:-.035em}
+.filter-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.provider-section{
+  border-top:1px solid var(--line);
+  padding-top:10px;
+  margin-top:2px;
+}
+.provider-section summary{
+  cursor:pointer;
+  font-weight:650;
+  font-size:.88rem;
+  color:var(--text);
+  padding:4px 0;
+}
+.provider-fields{display:grid;gap:10px;margin-top:10px}
+.check-row{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center;
+  gap:10px!important;
+  cursor:pointer;
+  color:var(--text)!important;
+  font-size:.86rem!important;
+}
+.check-row input[type="checkbox"]{
+  width:18px;
+  height:18px;
+  min-height:18px;
+  accent-color:var(--accent);
+  flex:none;
+}
+.default-row{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+.sheet-actions{
+  justify-content:flex-end;
+  position:sticky;
+  bottom:0;
+  padding-top:10px;
+  background:var(--panel);
+}
+.sheet-actions button{flex:1}
+
+footer{
+  margin-top:34px;
+  padding-top:12px;
+  border-top:1px solid var(--line);
+  font-size:.79rem;
+  color:var(--muted);
+}
+footer summary{cursor:pointer;width:fit-content;min-height:42px;padding:8px 0}
+footer details p{max-width:60ch;margin:4px 0 10px}
+
+/* Tablet & Up (>= 691px) */
+@media(min-width:691px){
+  main{padding:0 24px 52px}
+  header{height:64px;margin-bottom:16px}
+  .theme-control span{display:inline}
+  #searchForm{grid-template-columns:minmax(0,1fr) auto auto}
+  .search-input-wrap{grid-column:auto}
+  .title-grid{grid-template-columns:repeat(auto-fill,minmax(154px,1fr));gap:18px 14px}
+  #savedList{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+  .episode-pickers{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+  .toolbar{grid-template-columns:minmax(0,1fr) auto auto auto}
+  .toolbar .status{grid-column:auto;grid-row:auto}
+  .toolbar label span{position:static;clip-path:none;width:auto;height:auto;overflow:visible}
+  .toolbar select{width:10.5rem}
+  .presets{flex-wrap:wrap;margin-inline:0;padding-inline:0}
+  .torrent{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 16px;padding:13px 16px}
+  .actions{display:flex;gap:8px}
+  .actions button,.actions a{min-width:112px}
+  #mobileDock{display:none!important}
+  #toast{bottom:24px}
+  dialog{
+    position:fixed;
+    inset:0;
+    margin:auto;
+    width:min(31rem,calc(100% - 28px));
+    max-height:calc(100% - 28px);
+    padding:22px;
+    border-radius:20px;
+  }
+  dialog::before{display:none}
+  .sheet-actions button{flex:0 1 auto}
+}
+
+/* Desktop (>= 900px) */
 @media(min-width:900px){
   main{padding-inline:32px}
-  #detail{grid-template-columns:300px minmax(0,1fr);gap:40px}
+  #stickyTitleBar{display:none!important}
+  #detail{grid-template-columns:316px minmax(0,1fr);gap:34px}
   .detail-head{grid-template-columns:1fr}
-  #selectedPoster .poster,#selectedPoster .placeholder{max-width:200px}
-  .title-grid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:24px 18px}
+  #selectedPoster .poster,#selectedPoster .placeholder{max-width:190px}
+  .title-grid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:22px 16px}
+  .episode-list{display:grid}
+  #viewModeToggle{display:inline-flex;align-items:center;gap:5px}
+
+  /* Desktop Compact Row View */
+  #torrentResults.compact-view .torrent{
+    padding:9px 13px;
+    margin-bottom:6px;
+    gap:8px 14px;
+  }
+  #torrentResults.compact-view .torrent-main{
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:center;
+    gap:4px 12px;
+  }
+  #torrentResults.compact-view .torrent h3{
+    -webkit-line-clamp:1;
+    font-size:.89rem;
+  }
+  #torrentResults.compact-view .release-details{grid-column:1/-1}
+  #torrentResults.compact-view .actions button,
+  #torrentResults.compact-view .actions a{min-height:34px;min-width:92px;padding:4px 10px;font-size:.8rem}
 }
-@media(min-width:900px) and (min-height:800px){.side{position:sticky;top:18px}}
-@media(max-width:690px){
-  header{height:56px;margin-bottom:12px}
-  .theme-control span{display:none}
-  .hero{border-radius:20px}
-  .torrent{grid-template-columns:minmax(0,1fr)}
-  .actions{display:grid;grid-template-columns:1fr 1fr}
-  .actions button,.actions a{min-width:0}
-  .presets{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}
-  .toolbar{grid-template-columns:minmax(0,1fr) auto}
-  .toolbar .status{grid-column:1/-1;grid-row:2}
-  .toolbar label span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-  .toolbar select{width:100%}
-  dialog{position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:100%;max-height:90vh;max-height:90dvh;border-radius:22px 22px 0 0;padding:14px 16px max(16px,env(safe-area-inset-bottom))}
-  dialog::before{content:"";display:block;width:36px;height:4px;border-radius:8px;background:var(--line);margin:0 auto 12px}
-  .sheet-actions button{flex:1}
+@media(min-width:900px) and (min-height:760px){
+  .side{position:sticky;top:16px}
 }
-@media(max-width:440px){
-  #searchForm{grid-template-columns:repeat(2,minmax(0,1fr))}
-  #query{grid-column:1/-1}
-  #searchForm button{min-width:0}
-  .episode-pickers{grid-template-columns:minmax(0,1fr)}
-  .title-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-height:590px) and (min-width:900px){
+  .toolbar{position:sticky;top:0;z-index:4}
 }
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
 </style>
 </head>
 <body>
 <main>
-  <header><div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M7 4v16m10-16v16M4 9h3m-3 6h3m10-6h3m-3 6h3"/><path stroke-linejoin="round" d="m10 9 4 3-4 3Z"/></svg></span><span>Magnet Finder</span></div><label class="theme-control"><span>Appearance</span><select id="theme" aria-label="Appearance"><option value="system">System</option><option value="dark">Dark</option><option value="light">Light</option></select></label></header>
+  <header>
+    <div class="brand">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M7 4v16m10-16v16M4 9h3m-3 6h3m10-6h3m-3 6h3"/><path stroke-linejoin="round" d="m10 9 4 3-4 3Z"/></svg></span>
+      <span>Magnet Finder</span>
+    </div>
+    <label class="theme-control">
+      <span>Appearance</span>
+      <select id="theme" aria-label="Appearance"><option value="system">System</option><option value="dark">Dark</option><option value="light">Light</option></select>
+    </label>
+  </header>
+  <div id="offlineBanner" role="status" hidden>You're offline. Search and torrent lookups require an internet connection.</div>
+
   <section id="searchView" aria-label="Find a title">
     <div class="hero">
-      <div class="intro"><h1>Find the right <em>release.</em></h1><p>Search a title or paste an IMDb link, then copy the magnet you want.</p></div>
-      <form id="searchForm"><input id="query" type="search" placeholder="Title, IMDb ID or IMDb link" aria-label="Search title, IMDb ID or IMDb link" required maxlength="200" autocomplete="off" enterkeyhint="search"><select id="type" aria-label="Media type"><option value="all">All titles</option><option value="movie">Movies</option><option value="series">TV shows</option></select><button class="primary" type="submit">Search</button></form>
+      <div class="intro">
+        <h1>Find the right <em>release.</em></h1>
+        <p>Search a movie or TV show, paste an IMDb link, and grab episodes, season packs, or complete series.</p>
+      </div>
+      <form id="searchForm">
+        <div class="search-input-wrap">
+          <input id="query" type="search" placeholder="Title, IMDb ID or IMDb link" aria-label="Search title, IMDb ID or IMDb link" required maxlength="200" autocomplete="off" enterkeyhint="search">
+          <button id="clearQuery" type="button" class="ghost" aria-label="Clear search" hidden>×</button>
+          <button id="pasteQuery" type="button" class="ghost" title="Paste from clipboard" aria-label="Paste from clipboard">Paste</button>
+        </div>
+        <select id="type" aria-label="Media type"><option value="all">All titles</option><option value="movie">Movies</option><option value="series">TV shows</option></select>
+        <button class="primary" type="submit">Search</button>
+      </form>
+      <div id="recentSearches" class="recent-bar" hidden></div>
     </div>
     <div class="catalog-head"><p id="searchStatus" class="status" role="status"></p></div>
     <button id="searchRetry" type="button" hidden>Retry search</button>
     <div id="mediaResults" class="title-grid"></div>
-    <section id="savedSection" aria-labelledby="savedHeading"><div class="saved-head"><h2 id="savedHeading">Saved titles</h2><span id="savedCount" class="sub"></span></div><p id="savedEmpty" class="sub">Nothing saved yet. Open a title and choose Save title.</p><p id="savedStatus" class="sub" role="status"></p><div id="savedList"></div></section>
-  </section>
-  <section id="detail" aria-labelledby="selectedTitle" hidden>
-    <div class="side">
-      <div class="detail-head"><div id="selectedPoster" aria-hidden="true"></div><div><h1 id="selectedTitle" tabindex="-1"></h1><p id="selectedMeta" class="sub"></p></div><div class="detail-actions"><button id="changeTitle" type="button" class="ghost">Change title</button><button id="saveTitle" type="button" aria-pressed="false">Save title</button></div></div>
-      <p id="saveStatus" class="sub" role="status"></p>
-      <div id="episodes" hidden>
-        <div class="episode-pickers"><label>Season <select id="season"></select></label><label>Episode <select id="episode"></select></label></div>
-        <div class="episode-actions"><button id="previousEpisode" type="button">Previous episode</button><button id="nextEpisode" type="button">Next episode</button></div>
+    <section id="savedSection" aria-labelledby="savedHeading">
+      <div class="saved-head">
+        <div><h2 id="savedHeading">Saved titles</h2><span id="savedCount" class="sub"></span></div>
+        <div class="saved-tools">
+          <button id="exportSaved" type="button" class="ghost">Export</button>
+          <button id="importSaved" type="button" class="ghost">Import</button>
+          <input id="importSavedFile" type="file" accept="application/json,.json" hidden>
+        </div>
       </div>
-      <div id="refreshTools" hidden><button id="refreshReleases" type="button" aria-disabled="false">Refresh releases</button></div>
+      <p id="savedEmpty" class="sub">Nothing saved yet. Open a title and choose Save title.</p>
+      <p id="savedStatus" class="sub" role="status"></p>
+      <div id="savedList"></div>
+    </section>
+  </section>
+
+  <section id="detail" aria-labelledby="selectedTitle" hidden>
+    <div id="stickyTitleBar" hidden>
+      <button id="stickyBack" type="button" class="ghost" aria-label="Back to search">←</button>
+      <div class="sticky-info">
+        <span id="stickyBarTitle"></span>
+        <span id="stickyBarSub"></span>
+      </div>
+      <button id="stickyPrev" type="button" class="ghost" aria-label="Previous episode" hidden>‹</button>
+      <button id="stickyNext" type="button" class="ghost" aria-label="Next episode" hidden>›</button>
+      <button id="stickyRefresh" type="button" class="ghost" aria-label="Refresh releases">↻</button>
     </div>
+
+    <div class="side">
+      <div class="detail-head">
+        <div id="selectedPoster" aria-hidden="true"></div>
+        <div>
+          <h1 id="selectedTitle" tabindex="-1"></h1>
+          <p id="selectedMeta" class="sub"></p>
+        </div>
+        <div class="detail-actions">
+          <button id="changeTitle" type="button" class="ghost">Change title</button>
+          <button id="shareTitle" type="button" class="ghost" aria-label="Copy shareable link">Share</button>
+          <button id="saveTitle" type="button" aria-pressed="false">Save title</button>
+        </div>
+      </div>
+      <p id="saveStatus" class="sub" role="status"></p>
+
+      <div id="episodes" hidden>
+        <div class="scope-tabs" role="group" aria-label="Release scope">
+          <button id="scopeEpisode" type="button" class="scope-tab" aria-pressed="true">Episode</button>
+          <button id="scopeSeason" type="button" class="scope-tab" aria-pressed="false">Season pack</button>
+          <button id="scopeSeries" type="button" class="scope-tab" aria-pressed="false">Full series</button>
+        </div>
+        <div id="seasonPills" class="season-pills" role="group" aria-label="Seasons"></div>
+        <div id="episodePickers" class="episode-pickers">
+          <label id="seasonField">Season <select id="season"></select></label>
+          <label id="episodeField">Episode <select id="episode"></select></label>
+        </div>
+        <div id="episodeList" class="episode-list" role="list" aria-label="Episodes in season"></div>
+        <div id="episodeActions" class="episode-actions">
+          <button id="previousEpisode" type="button">Previous episode</button>
+          <button id="nextEpisode" type="button">Next episode</button>
+        </div>
+      </div>
+
+      <div id="refreshTools" hidden>
+        <button id="refreshReleases" type="button" aria-disabled="false">Refresh releases</button>
+      </div>
+      <button id="clearGrabbed" type="button" class="ghost" hidden>Clear grabbed markers</button>
+    </div>
+
     <div class="content">
-      <p id="lookupStatus" class="status" role="status"></p><button id="lookupRetry" type="button" hidden>Retry</button>
+      <p id="lookupStatus" class="status" role="status"></p>
+      <button id="lookupRetry" type="button" hidden>Retry</button>
+      <div id="skeletonList" class="skeleton-list" aria-hidden="true" hidden>
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+      </div>
       <div id="resultsTools" hidden>
-        <div id="releaseToolbar" class="toolbar"><p id="torrentStatus" class="status" role="status"></p><label><span>Sort</span><select id="sort" aria-label="Sort releases"><option value="provider">Provider order</option><option value="best">Best match</option><option value="seeds">Most seeders</option><option value="quality">Highest quality</option><option value="small">Smallest first</option><option value="large">Largest first</option></select></label><button id="openFilters" type="button" aria-haspopup="dialog">Filters</button></div>
-        <div class="presets" role="group" aria-label="Quick presets (replace current filters and sort)"><button type="button" class="preset" id="presetHd" aria-pressed="false">1080p under 3 GB</button><button type="button" class="preset" id="preset4k" aria-pressed="false">4K</button><button type="button" class="preset" id="presetSmall" aria-pressed="false">Smallest first</button><button id="resetFilters" type="button" class="preset" aria-label="Reset filters and sort">Reset</button></div>
+        <div id="releaseToolbar" class="toolbar">
+          <p id="torrentStatus" class="status" role="status"></p>
+          <label><span>Sort</span>
+            <select id="sort" aria-label="Sort releases">
+              <option value="provider">Provider order</option>
+              <option value="best">Best match</option>
+              <option value="seeds">Most seeders</option>
+              <option value="quality">Highest quality</option>
+              <option value="small">Smallest first</option>
+              <option value="large">Largest first</option>
+            </select>
+          </label>
+          <button id="viewModeToggle" type="button" aria-pressed="false" title="Toggle compact row view">Compact</button>
+          <button id="openFilters" type="button" aria-haspopup="dialog">Filters</button>
+        </div>
+        <div class="presets" role="group" aria-label="Quick presets (replace current filters and sort)">
+          <button type="button" class="preset" id="presetHd" aria-pressed="false">1080p under 3 GB</button>
+          <button type="button" class="preset" id="preset4k" aria-pressed="false">4K</button>
+          <button type="button" class="preset" id="presetSmall" aria-pressed="false">Smallest first</button>
+          <button id="resetFilters" type="button" class="preset" aria-label="Reset filters and sort">Reset</button>
+        </div>
         <div id="filterChips" class="chips" aria-label="Active filters" hidden></div>
-        <div id="torrentResults"></div><button id="showMore" type="button" hidden>Show more</button>
+        <button id="deepScanPacks" type="button" hidden>Scan more episodes for packs</button>
+        <div id="torrentResults"></div>
+        <button id="showMore" type="button" hidden>Show more</button>
       </div>
       <div id="copyStatus" role="status"></div>
     </div>
   </section>
+
+  <div id="mobileDock" hidden aria-label="Quick release controls">
+    <button id="dockFilters" type="button" class="primary">Filters</button>
+    <button id="dockSort" type="button">Best match</button>
+    <button id="dockTop" type="button" class="ghost" aria-label="Back to top">↑ Top</button>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+
   <dialog id="filterDialog" aria-labelledby="filterHeading">
     <form id="filterForm">
-      <h2 id="filterHeading">Filters</h2>
-      <label>Quality <select id="quality"><option value="all">Any quality</option><option>2160p</option><option>1080p</option><option>720p</option><option>480p</option><option>Unknown</option></select></label>
-      <label>Size under (GB) <input id="maxSize" type="number" min="0.01" max="100000" step="any" inputmode="decimal" placeholder="No limit" aria-describedby="limitHelp"></label>
-      <label>Minimum seeders <input id="minSeeds" type="number" min="0" max="1000000000" step="1" inputmode="numeric" placeholder="No minimum" aria-describedby="limitHelp"></label>
-      <label>Release name or tag <input id="releaseFilter" type="search" maxlength="100" placeholder="e.g. HEVC, Hindi, HDR"></label>
+      <h2 id="filterHeading">Filters &amp; options</h2>
+      <div class="filter-grid-2">
+        <label>Quality
+          <select id="quality">
+            <option value="all">Any quality</option>
+            <option>2160p</option>
+            <option>1080p</option>
+            <option>720p</option>
+            <option>480p</option>
+            <option>Unknown</option>
+          </select>
+        </label>
+        <label>Language
+          <select id="languageFilter">
+            <option value="all">Any language</option>
+            <option value="Multi">Multi / Dual</option>
+            <option value="English">English</option>
+            <option value="Hindi">Hindi</option>
+            <option value="Tamil">Tamil</option>
+            <option value="Telugu">Telugu</option>
+            <option value="Spanish">Spanish</option>
+            <option value="French">French</option>
+            <option value="German">German</option>
+            <option value="Italian">Italian</option>
+            <option value="Japanese">Japanese</option>
+            <option value="Korean">Korean</option>
+          </select>
+        </label>
+      </div>
+      <div class="filter-grid-2">
+        <label>Size under (GB) <input id="maxSize" type="number" min="0.01" max="100000" step="any" inputmode="decimal" placeholder="No limit" aria-describedby="limitHelp"></label>
+        <label>Minimum seeders <input id="minSeeds" type="number" min="0" max="1000000000" step="1" inputmode="numeric" placeholder="No minimum" aria-describedby="limitHelp"></label>
+      </div>
+      <label>Release name or tag <input id="releaseFilter" type="search" maxlength="100" placeholder="e.g. HEVC, Atmos, HDR, Hindi"></label>
       <p id="limitHelp" class="sub">Size and seed limits exclude unknown values.</p>
-      <div class="default-row"><button id="saveDefaults" type="button" class="ghost">Save as my default</button><button id="clearDefaults" type="button" class="ghost" hidden>Forget default</button><span id="defaultsStatus" class="sub" role="status"></span></div>
-      <div class="sheet-actions"><button id="clearDraft" type="button" class="ghost">Clear</button><button id="cancelFilters" type="button">Cancel</button><button type="submit" class="primary">Apply filters</button></div>
+
+      <details class="provider-section">
+        <summary>Provider &amp; magnet options</summary>
+        <div class="provider-fields">
+          <label class="check-row"><input id="optExcludeCam" type="checkbox"><span>Exclude CAM / Screener at Torrentio source</span></label>
+          <label class="check-row"><input id="optExtraTrackers" type="checkbox"><span>Append fallback public trackers to magnet links</span></label>
+          <label>Torrentio priority language
+            <select id="optPriorityLang">
+              <option value="">None (default)</option>
+              <option value="hindi">Hindi</option>
+              <option value="spanish">Spanish</option>
+              <option value="french">French</option>
+              <option value="german">German</option>
+              <option value="italian">Italian</option>
+              <option value="japanese">Japanese</option>
+              <option value="korean">Korean</option>
+              <option value="portuguese">Portuguese</option>
+            </select>
+          </label>
+          <label>Custom hand-off URL (optional)
+            <input id="optHandoffUrl" type="url" maxlength="300" placeholder="https://real-debrid.com/torrents or https://host/add?url={magnet}">
+          </label>
+          <p class="sub">Supports <code>{magnet}</code> or <code>{hash}</code>. Leave blank to open your local BitTorrent client.</p>
+        </div>
+      </details>
+
+      <div class="default-row">
+        <button id="saveDefaults" type="button" class="ghost">Save as my default</button>
+        <button id="clearDefaults" type="button" class="ghost" hidden>Forget default</button>
+        <span id="defaultsStatus" class="sub" role="status"></span>
+      </div>
+      <div class="sheet-actions">
+        <button id="clearDraft" type="button" class="ghost">Clear</button>
+        <button id="cancelFilters" type="button">Cancel</button>
+        <button type="submit" class="primary">Apply</button>
+      </div>
     </form>
   </dialog>
-  <footer><details><summary>About &amp; privacy</summary><p>Searches go to Cinemeta and title IDs to <a href="https://torrentio.strem.fun/configure" target="_blank" rel="noopener noreferrer">Torrentio</a>. Poster images come from external hosts. Saved titles, appearance, and filter defaults stay on this device. A shared search link includes the search text.</p><p>Size and seed counts are provider-reported. Release tags are not verified audio or video details. Use only for material you have permission to access and share.</p></details></footer>
+
+  <dialog id="pickerDialog" aria-labelledby="pickerTitle">
+    <div class="picker-head">
+      <h2 id="pickerTitle">Choose an option</h2>
+      <button id="pickerClose" type="button" class="ghost" aria-label="Close">×</button>
+    </div>
+    <input id="pickerSearch" type="search" placeholder="Filter options…" aria-label="Filter options" autocomplete="off" hidden>
+    <div id="pickerOptions" role="listbox"></div>
+  </dialog>
+
+  <footer>
+    <details>
+      <summary>About &amp; privacy</summary>
+      <p>Searches go to Cinemeta and title IDs to <a href="https://torrentio.strem.fun/configure" target="_blank" rel="noopener noreferrer">Torrentio</a>. Poster images come from external hosts. Saved titles, appearance, filter defaults, and provider preferences stay on this device. A shared search link includes the search text.</p>
+      <p>Size, seed counts, pack scopes, and audio/language tags are parsed from provider text and are not verified media metadata. Use only for material you have permission to access and share.</p>
+      <p>Keyboard shortcuts on desktop: <code>/</code> focuses search; on a title page, <code>j</code>/<code>k</code> move across releases, <code>c</code> copies the focused magnet, <code>f</code> opens filters, and <code>[</code>/<code>]</code> step episodes.</p>
+    </details>
+  </footer>
 </main>
 <script>
 'use strict';
 const C='https://v3-cinemeta.strem.io', T='https://torrentio.strem.fun';
-const $=id=>document.getElementById(id); const validId=id=>/^tt(?=[0-9]*[1-9])[0-9]+$/.test(id); let searchSeq=0, detailSeq=0, streamSeq=0, selected=null, videos=[], releases=[], titleOrigin=null;
+const FALLBACK_TRACKERS = [
+  'udp://tracker.opentrackr.org:1337/announce',
+  'udp://open.stealth.si:80/announce',
+  'udp://tracker.torrent.eu.org:451/announce',
+  'udp://exodus.desync.com:6969/announce',
+];
+const $=id=>document.getElementById(id);
+const validId=id=>/^tt(?=[0-9]*[1-9])[0-9]+$/.test(id);
+let searchSeq=0, detailSeq=0, streamSeq=0, selected=null, videos=[], releases=[], titleOrigin=null, seriesScope='episode';
 let searchRequest=null, detailRequest=null, streamRequest=null;
+let toastTimer=null, compactView=false;
+
+const CACHE_TTL_MS = 10 * 60 * 1000;
+const CACHE_MAX = 50;
+const responseCache = new Map();
+function cacheGet(key) {
+  const entry = responseCache.get(key);
+  if (!entry) return undefined;
+  if (Date.now() - entry.at > CACHE_TTL_MS) { responseCache.delete(key); return undefined; }
+  return entry.data;
+}
+function cacheSet(key, data) {
+  if (responseCache.has(key)) responseCache.delete(key);
+  responseCache.set(key, {at: Date.now(), data});
+  if (responseCache.size > CACHE_MAX) {
+    const oldest = responseCache.keys().next().value;
+    if (oldest !== undefined) responseCache.delete(oldest);
+  }
+}
+
+function showToast(message) {
+  const node = $('toast');
+  if (!node) return;
+  clearTimeout(toastTimer);
+  node.textContent = message;
+  node.hidden = false;
+  toastTimer = setTimeout(() => { node.hidden = true; }, 2200); toastTimer?.unref?.();
+}
+
 function cancelSearch() { if (searchRequest) { searchRequest.abort(); searchRequest=null; ++searchSeq; status('searchStatus','Search cancelled. Submit to search again.'); } }
-function cancelDetail() { detailRequest?.abort(); detailRequest=null; streamRequest?.abort(); streamRequest=null; ++detailSeq; ++streamSeq; }
+function cancelDetail() { detailRequest?.abort(); detailRequest=null; streamRequest?.abort(); streamRequest=null; ++detailSeq; ++streamSeq; $('skeletonList').hidden = true; }
 
 function status(id,message,error=false){$(id).textContent=message;$(id).classList.toggle('error',error);$(id).dataset.busy=message.endsWith('…')?'1':''}
 function el(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node}
@@ -230,13 +1402,63 @@ function normalizeQuery(value) {
   } catch {}
   return query;
 }
-const storageKeys = {theme:'magnet-finder.theme.v1', saved:'magnet-finder.saved.v1', defaults:'magnet-finder.defaults.v1'};
+
+const storageKeys = {
+  theme:'magnet-finder.theme.v1',
+  saved:'magnet-finder.saved.v1',
+  defaults:'magnet-finder.defaults.v1',
+  provider:'magnet-finder.provider.v1',
+  view:'magnet-finder.view.v1',
+  grabbed:'magnet-finder.grabbed.v1',
+  recent:'magnet-finder.recent.v1',
+};
 function readLocal(key) {
   try { return localStorage.getItem(key); } catch { return null; }
 }
 function writeLocal(key, value) {
   try { localStorage.setItem(key, value); return true; } catch { return false; }
 }
+
+function sanitizeHandoffUrl(value) {
+  const text = cleanText(value).slice(0, 300);
+  if (!text) return '';
+  try {
+    const test = text.replace(/\{(?:magnet|hash)\}/g, 'placeholder');
+    const parsed = new URL(test);
+    if (!['http:', 'https:'].includes(parsed.protocol)) return '';
+    return text;
+  } catch { return ''; }
+}
+const defaultProviderOpts = () => ({excludeCam:false, extraTrackers:false, priorityLang:'', handoffUrl:''});
+function normalizeProviderOpts(value) {
+  const v = isRecord(value) ? value : {};
+  const langs = ['', 'hindi', 'spanish', 'french', 'german', 'italian', 'japanese', 'korean', 'portuguese'];
+  return {
+    excludeCam: v.excludeCam === true,
+    extraTrackers: v.extraTrackers === true,
+    priorityLang: langs.includes(v.priorityLang) ? v.priorityLang : '',
+    handoffUrl: sanitizeHandoffUrl(v.handoffUrl),
+  };
+}
+function resolveHandoffUrl(template, magnetUri, hash) {
+  const safe = sanitizeHandoffUrl(template);
+  if (!safe) return '';
+  return safe
+    .replace(/\{magnet\}/g, encodeURIComponent(magnetUri))
+    .replace(/\{hash\}/g, encodeURIComponent(hash));
+}
+function readProviderOpts() {
+  try { return normalizeProviderOpts(JSON.parse(readLocal(storageKeys.provider) || 'null')); } catch { return defaultProviderOpts(); }
+}
+let providerOpts = readProviderOpts();
+
+function torrentioBaseUrl() {
+  const parts = [];
+  if (providerOpts.priorityLang) parts.push('language=' + providerOpts.priorityLang);
+  if (providerOpts.excludeCam) parts.push('qualityfilter=cam,scr');
+  return parts.length ? T + '/' + parts.join('|') : T;
+}
+
 function normalizeSaved(value) {
   const unique = new Map();
   for (const item of Array.isArray(value) ? value : []) {
@@ -253,12 +1475,124 @@ function readSaved() {
   try { return normalizeSaved(JSON.parse(readLocal(storageKeys.saved) || '[]')); } catch { return []; }
 }
 let savedTitles = readSaved();
+
+function normalizeGrabbed(value) {
+  const v = isRecord(value) ? value : {};
+  const hashes = Array.isArray(v.hashes) ? [...new Set(v.hashes.filter(h => typeof h === 'string' && /^[a-f0-9]{40}$/.test(h)))].slice(0, 400) : [];
+  const streams = Array.isArray(v.streams) ? [...new Set(v.streams.filter(s => typeof s === 'string' && /^tt[0-9]+(?::[0-9]+:[0-9]+)?$/.test(s)))].slice(0, 400) : [];
+  return {hashes, streams};
+}
+function readGrabbed() {
+  try { return normalizeGrabbed(JSON.parse(readLocal(storageKeys.grabbed) || 'null')); } catch { return {hashes:[], streams:[]}; }
+}
+let grabbedState = readGrabbed();
+const isHashGrabbed = hash => grabbedState.hashes.includes(hash);
+const isStreamGrabbed = streamId => grabbedState.streams.includes(streamId);
+function markGrabbed(hash, streamId) {
+  let changed = false;
+  if (hash && !grabbedState.hashes.includes(hash)) {
+    grabbedState.hashes = [hash, ...grabbedState.hashes].slice(0, 400);
+    changed = true;
+  }
+  if (streamId && !grabbedState.streams.includes(streamId)) {
+    grabbedState.streams = [streamId, ...grabbedState.streams].slice(0, 400);
+    changed = true;
+  }
+  if (changed) {
+    writeLocal(storageKeys.grabbed, JSON.stringify(grabbedState));
+    syncGrabbedUi();
+  }
+}
+function syncGrabbedUi() {
+  if (!selected) { $('clearGrabbed').hidden = true; return; }
+  const prefix = selected.id;
+  const hasAny = grabbedState.streams.some(s => s === prefix || s.startsWith(prefix + ':'));
+  $('clearGrabbed').hidden = !hasAny;
+  if (selected.type === 'series' && videos.length) {
+    renderEpisodeList(Number($('season').value));
+  }
+}
+$('clearGrabbed').onclick = () => {
+  if (!selected) return;
+  const prefix = selected.id;
+  const shownHashes = new Set(releases.map(r => r.hash));
+  grabbedState = {
+    hashes: grabbedState.hashes.filter(h => !shownHashes.has(h)),
+    streams: grabbedState.streams.filter(s => s !== prefix && !s.startsWith(prefix + ':')),
+  };
+  writeLocal(storageKeys.grabbed, JSON.stringify(grabbedState));
+  syncGrabbedUi();
+  if (!$('resultsTools').hidden) renderReleases();
+  showToast('Cleared grabbed markers for this title');
+};
+
+function normalizeRecent(value) {
+  const unique = new Map();
+  for (const row of Array.isArray(value) ? value : []) {
+    if (!isRecord(row)) continue;
+    const q = cleanText(row.q).slice(0, 200);
+    const type = ['all', 'movie', 'series'].includes(row.type) ? row.type : 'all';
+    if (!q) continue;
+    const key = type + ':' + q.toLowerCase();
+    if (!unique.has(key)) unique.set(key, {q, type});
+    if (unique.size >= 8) break;
+  }
+  return [...unique.values()];
+}
+function readRecent() {
+  try { return normalizeRecent(JSON.parse(readLocal(storageKeys.recent) || '[]')); } catch { return []; }
+}
+let recentSearches = readRecent();
+function pushRecent(q, type) {
+  recentSearches = normalizeRecent([{q, type}, ...recentSearches]);
+  writeLocal(storageKeys.recent, JSON.stringify(recentSearches));
+  renderRecent();
+}
+function renderRecent() {
+  const bar = $('recentSearches');
+  bar.replaceChildren();
+  bar.hidden = recentSearches.length === 0;
+  if (!recentSearches.length) return;
+  bar.append(el('span', 'Recent:', 'recent-label'));
+  for (const item of recentSearches) {
+    const btn = el('button', item.q, 'recent-chip');
+    btn.type = 'button';
+    btn.onclick = () => {
+      $('query').value = item.q;
+      $('type').value = item.type;
+      syncClearQuery();
+      searchMedia(item.q, item.type);
+    };
+    bar.append(btn);
+  }
+  const clear = el('button', 'Clear', 'ghost');
+  clear.id = 'clearRecent';
+  clear.type = 'button';
+  clear.onclick = () => {
+    recentSearches = [];
+    writeLocal(storageKeys.recent, '[]');
+    renderRecent();
+  };
+  bar.append(clear);
+}
+function syncClearQuery() {
+  $('clearQuery').hidden = !$('query').value;
+}
+$('query').addEventListener?.('input', syncClearQuery);
+$('clearQuery').onclick = () => {
+  $('query').value = '';
+  syncClearQuery();
+  $('query').focus();
+};
+renderRecent();
 const mediaKey = item => item.type + ':' + item.id;
+
 function renderSaved() {
   const list = $('savedList');
   list.replaceChildren();
   $('savedCount').textContent = savedTitles.length ? savedTitles.length + ' saved' : '';
   $('savedEmpty').hidden = savedTitles.length > 0;
+  $('exportSaved').disabled = savedTitles.length === 0;
   for (const item of savedTitles) {
     const row = el('div', undefined, 'saved-row');
     const open = el('button', undefined);
@@ -280,6 +1614,44 @@ function renderSaved() {
     list.append(row);
   }
 }
+
+$('exportSaved').onclick = () => {
+  if (!savedTitles.length || typeof Blob === 'undefined' || typeof URL?.createObjectURL !== 'function') return;
+  const blob = new Blob([JSON.stringify({version:1, saved:savedTitles}, null, 2)], {type:'application/json'});
+  const href = URL.createObjectURL(blob);
+  const link = el('a');
+  link.href = href;
+  link.download = 'magnet-finder-saved.json';
+  link.click?.();
+  setTimeout(() => URL.revokeObjectURL?.(href), 1000);
+  status('savedStatus', 'Exported ' + savedTitles.length + ' saved titles.');
+  showToast('Exported ' + savedTitles.length + ' saved titles');
+};
+
+$('importSaved').onclick = () => $('importSavedFile').click?.();
+$('importSavedFile').onchange = async () => {
+  const file = $('importSavedFile').files?.[0];
+  $('importSavedFile').value = '';
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    const incoming = Array.isArray(parsed) ? parsed : isRecord(parsed) ? parsed.saved : null;
+    if (!Array.isArray(incoming)) throw Error('Invalid file format.');
+    const merged = normalizeSaved([...incoming, ...savedTitles]);
+    const added = merged.length - savedTitles.length;
+    savedTitles = merged;
+    const persisted = writeLocal(storageKeys.saved, JSON.stringify(savedTitles));
+    renderSaved();
+    status('savedStatus', persisted
+      ? 'Imported saved titles (' + (added > 0 ? added + ' added, ' : '') + savedTitles.length + ' total).'
+      : 'Imported for this session only; device storage is unavailable.', !persisted);
+    showToast('Imported saved titles');
+  } catch {
+    status('savedStatus', 'Could not import file. Choose a valid Magnet Finder JSON export.', true);
+  }
+};
+
 function updateSaveButton() {
   const isSaved = !!selected && savedTitles.some(item => mediaKey(item) === mediaKey(selected));
   $('saveTitle').textContent = isSaved ? 'Saved ✓' : 'Save title';
@@ -296,33 +1668,119 @@ $('saveTitle').onclick = () => {
   const persisted = writeLocal(storageKeys.saved,JSON.stringify(savedTitles));
   updateSaveButton();
   renderSaved();
-  status('saveStatus',persisted ? (exists ? 'Removed from saved titles.' : 'Saved on this device.') :
-    'Updated for this session only; device storage is unavailable.',!persisted);
+  const msg = persisted ? (exists ? 'Removed from saved titles.' : 'Saved on this device.') :
+    'Updated for this session only; device storage is unavailable.';
+  status('saveStatus', msg, !persisted);
+  showToast(exists ? 'Removed from saved' : 'Saved title');
 };
+
+$('shareTitle').onclick = async () => {
+  if (!hasNav) return;
+  const url = location.href;
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url);
+      showToast('Shareable link copied');
+      $('copyStatus').textContent = 'Shareable link copied.';
+    } else if (typeof window !== 'undefined' && window.prompt) {
+      window.prompt('Copy this shareable link:', url);
+    }
+  } catch {
+    window.prompt?.('Copy this shareable link:', url);
+  }
+};
+
+$('pasteQuery').onclick = async () => {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.readText) {
+      const clip = (await navigator.clipboard.readText()).trim();
+      if (clip) {
+        $('query').value = clip.slice(0, 200);
+        syncClearQuery();
+        $('query').focus();
+        showToast('Pasted from clipboard');
+        return;
+      }
+    }
+  } catch {}
+  $('query').focus();
+};
+
 function applyTheme(value, persist = false) {
   const theme = ['system','dark','light'].includes(value) ? value : 'system';
   $('theme').value = theme;
   if (document.documentElement) document.documentElement.dataset.theme = theme;
+  const metaTheme = document.querySelector?.('meta[name="theme-color"]');
+  if (metaTheme) {
+    const isLight = theme === 'light' || (theme === 'system' && matchMedia('(prefers-color-scheme: light)').matches);
+    metaTheme.setAttribute('content', isLight ? '#f5f0e9' : '#0d0c0f');
+  }
   if (persist && !writeLocal(storageKeys.theme,theme)) {
     $('theme').title = 'Appearance changed for this session only; device storage is unavailable.';
   } else $('theme').removeAttribute('title');
 }
 applyTheme(readLocal(storageKeys.theme));
 $('theme').onchange = () => applyTheme($('theme').value,true);
+
+function applyViewMode(compact, persist = false) {
+  compactView = !!compact;
+  $('torrentResults').classList.toggle('compact-view', compactView);
+  $('viewModeToggle').setAttribute('aria-pressed', String(compactView));
+  $('viewModeToggle').textContent = compactView ? 'Cards' : 'Compact';
+  if (persist) writeLocal(storageKeys.view, compactView ? 'compact' : 'cards');
+}
+applyViewMode(readLocal(storageKeys.view) === 'compact');
+$('viewModeToggle').onclick = () => applyViewMode(!compactView, true);
+
 renderSaved();
+
 document.addEventListener?.('keydown',event => {
   const target = event.target;
-  if (event.key !== '/' || event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented ||
-      target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(target?.tagName || '') ||
-      $('searchView').hidden || $('filterDialog').open) return;
-  event.preventDefault();
-  $('query').focus();
+  if (event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented ||
+      target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName || '') ||
+      $('filterDialog').open) return;
+
+  if (event.key === '/' && !$('searchView').hidden && target?.tagName !== 'BUTTON') {
+    event.preventDefault();
+    $('query').focus();
+    return;
+  }
+  if ($('detail').hidden) return;
+  if (event.key === 'f' && target?.tagName !== 'BUTTON') {
+    event.preventDefault();
+    $('openFilters').onclick();
+  } else if (event.key === '[' && !$('previousEpisode').disabled && !$('episodeActions').hidden) {
+    event.preventDefault();
+    $('previousEpisode').onclick();
+  } else if (event.key === ']' && !$('nextEpisode').disabled && !$('episodeActions').hidden) {
+    event.preventDefault();
+    $('nextEpisode').onclick();
+  } else if ((event.key === 'j' || event.key === 'k') && typeof document.querySelectorAll === 'function') {
+    const cards = [...document.querySelectorAll('#torrentResults .torrent')];
+    if (!cards.length) return;
+    event.preventDefault();
+    const cur = cards.findIndex(c => c === document.activeElement || c.contains?.(document.activeElement));
+    const nextIdx = event.key === 'j'
+      ? Math.min(cards.length - 1, cur < 0 ? 0 : cur + 1)
+      : Math.max(0, cur <= 0 ? 0 : cur - 1);
+    cards[nextIdx].focus({preventScroll:false});
+  } else if (event.key === 'c' && target?.closest?.('.torrent')) {
+    const btn = target.closest('.torrent').querySelector('button.primary');
+    if (btn) { event.preventDefault(); btn.click(); }
+  }
 });
+
 function providerArray(value) {
   if (!Array.isArray(value)) throw Error('Unexpected provider response. Please retry.');
   return value;
 }
-async function json(url, {notFoundIsEmpty = false, signal} = {}) {
+
+async function json(url, {notFoundIsEmpty = false, signal, bypassCache = false} = {}) {
+  const cacheKey = (notFoundIsEmpty ? '404:' : '') + url;
+  if (!bypassCache) {
+    const cached = cacheGet(cacheKey);
+    if (cached !== undefined) return cached;
+  }
   const controller = new AbortController();
   const cancel = () => controller.abort();
   if (signal?.aborted) cancel();
@@ -332,18 +1790,20 @@ async function json(url, {notFoundIsEmpty = false, signal} = {}) {
     const response = await fetch(url, {signal:controller.signal, credentials:'omit'});
     if (notFoundIsEmpty && response.status === 404) return {};
     if (!response.ok) throw Error('HTTP ' + response.status);
-    return await response.json();
+    const data = await response.json();
+    cacheSet(cacheKey, data);
+    return data;
   } finally {
     clearTimeout(timeout);
     signal?.removeEventListener('abort',cancel);
   }
 }
+
 function errorText(e){return e.name==='AbortError'?'Request timed out. Please retry.':e instanceof TypeError?'Network request failed. The service may be down, blocked, or rejecting cross-origin browser requests.':'Request failed: '+e.message}
 function addOption(select,value,label){const o=el('option',label);o.value=value;select.append(o)}
+
 function readMedia(response, type, id) {
   if (!isRecord(response)) throw Error('Unexpected provider response. Please retry.');
-  // Cinemeta may return an empty object for another media type or an
-  // ID-only placeholder for an unknown title.
   if (id && response.meta != null && !isRecord(response.meta)) throw Error('Unexpected provider response. Please retry.');
   const entries = id ? [response.meta] : providerArray(response.metas);
   const titles = new Map();
@@ -361,6 +1821,7 @@ function readMedia(response, type, id) {
   }
   return [...titles.values()];
 }
+
 function posterArt(urlText) {
   const fallback = () => {
     const placeholder = el('span', undefined, 'placeholder');
@@ -381,6 +1842,7 @@ function posterArt(urlText) {
   img.src = url.href;
   return img;
 }
+
 function renderMedia(items) {
   $('mediaResults').replaceChildren();
   for (const item of items) {
@@ -396,20 +1858,51 @@ function renderMedia(items) {
     $('mediaResults').append(button);
   }
 }
+
 function setRetry(buttonId, retry, label) {
   const button = $(buttonId);
   button.onclick = retry;
   button.hidden = !retry;
   if (label) button.textContent = label;
 }
+
+function updateStickyBar() {
+  if (!selected) {
+    $('stickyTitleBar').hidden = true;
+    return;
+  }
+  $('stickyTitleBar').hidden = false;
+  $('stickyBarTitle').textContent = selected.name || selected.id;
+  const showEpNav = selected.type === 'series' && seriesScope === 'episode' && videos.length > 0;
+  $('stickyPrev').hidden = !showEpNav;
+  $('stickyNext').hidden = !showEpNav;
+  $('stickyPrev').disabled = $('previousEpisode').disabled;
+  $('stickyNext').disabled = $('nextEpisode').disabled;
+  if (selected.type === 'movie') {
+    $('stickyBarSub').textContent = [selected.year, 'Movie'].filter(Boolean).join(' · ');
+  } else if (seriesScope === 'series') {
+    $('stickyBarSub').textContent = 'Full series packs';
+  } else if (seriesScope === 'season') {
+    const s = $('season').value;
+    $('stickyBarSub').textContent = (s === '0' ? 'Specials' : 'Season ' + s) + ' packs';
+  } else {
+    const s = $('season').value, e = $('episode').value;
+    $('stickyBarSub').textContent = e !== '' ? 'S' + String(s).padStart(2,'0') + 'E' + String(e).padStart(2,'0') : 'TV show';
+  }
+}
+
 function clearResultDisplay() {
   $('resultsTools').hidden = true;
+  $('mobileDock').hidden = true;
+  $('skeletonList').hidden = true;
   if (!streamRequest) $('refreshTools').hidden = true;
   $('refreshReleases').setAttribute('aria-disabled','false');
   currentStreamId = null;
   filteredReleases = [];
   visibleCount = 0;
   $('showMore').hidden = true;
+  $('deepScanPacks').hidden = true;
+  deepScannedScope = null;
   $('torrentStatus').textContent = '';
   $('torrentResults').replaceChildren();
   $('copyStatus').textContent = '';
@@ -417,10 +1910,12 @@ function clearResultDisplay() {
 function lookupMessage(message, error = false) {
   status('lookupStatus', message, error);
 }
+
 $('searchForm').addEventListener('submit', event => {
   event.preventDefault();
   searchMedia($('query').value, $('type').value);
 });
+
 async function searchMedia(q, mediaType) {
   q = normalizeQuery(q);
   cancelSearch();
@@ -429,6 +1924,7 @@ async function searchMedia(q, mediaType) {
   selected = null;
   titleOrigin = null;
   $('detail').hidden = true;
+  $('stickyTitleBar').hidden = true;
   $('searchView').hidden = false;
   clearResultDisplay();
   lastSearch = null;
@@ -447,6 +1943,7 @@ async function searchMedia(q, mediaType) {
     }
   }
   lastSearch = {q, type: mediaType, outcome:null};
+  pushRecent(q, mediaType);
   setRoute('#/s/' + mediaType + '/' + encodeURIComponent(q));
   status('searchStatus', 'Searching…');
   const controller = new AbortController();
@@ -474,10 +1971,12 @@ async function searchMedia(q, mediaType) {
   };
   showSearchOutcome(lastSearch);
 }
+
 function showSearchOutcome({q, type, outcome}, restoreInputs = false) {
   if (restoreInputs) {
     $('query').value = q;
     $('type').value = type;
+    syncClearQuery();
   }
   status('searchStatus', outcome.message, outcome.error);
   setRetry('searchRetry', outcome.retry ? () => {
@@ -487,6 +1986,7 @@ function showSearchOutcome({q, type, outcome}, restoreInputs = false) {
     searchMedia(q, type);
   } : null, 'Retry search');
 }
+
 async function selectMedia(item, origin = null, want = null, seriesData = null) {
   cancelSearch();
   cancelDetail();
@@ -503,10 +2003,20 @@ async function selectMedia(item, origin = null, want = null, seriesData = null) 
   $('detail').hidden = false;
   $('selectedPoster').replaceChildren(posterArt(item.poster));
   $('selectedTitle').textContent = item.name || item.id;
-  $('selectedMeta').textContent = [item.year, item.type === 'series' ? 'TV show' : 'Movie', item.id].filter(Boolean).join(' · ');
+  $('selectedMeta').replaceChildren();
+  const metaPrefix = [item.year, item.type === 'series' ? 'TV show' : 'Movie'].filter(Boolean).join(' · ');
+  if (metaPrefix) $('selectedMeta').append(metaPrefix + ' · ');
+  const imdbLink = el('a', item.id);
+  imdbLink.href = 'https://www.imdb.com/title/' + item.id + '/';
+  imdbLink.target = '_blank';
+  imdbLink.rel = 'noopener noreferrer';
+  imdbLink.setAttribute('aria-label', 'Open ' + (item.name || item.id) + ' on IMDb');
+  $('selectedMeta').append(imdbLink);
+  syncGrabbedUi();
   $('episodes').hidden = true;
   filters = {...prefs.filters};
   $('sort').value = prefs.sort;
+  updateStickyBar();
   $('selectedTitle').focus({preventScroll:true});
   $('detail').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',block:'start'});
   clearResultDisplay();
@@ -515,12 +2025,14 @@ async function selectMedia(item, origin = null, want = null, seriesData = null) 
     return loadStreams(item.id);
   }
   lookupMessage('Loading episodes…');
+  $('skeletonList').hidden = false;
   const controller = new AbortController();
   detailRequest = controller;
   try {
     const data = seriesData ?? await json(C + '/meta/series/' + item.id + '.json',{signal:controller.signal});
     if (seq !== detailSeq) return;
     detailRequest = null;
+    $('skeletonList').hidden = true;
     if (!isRecord(data) || (data.meta != null && (!isRecord(data.meta) ||
         (data.meta.id != null && data.meta.id !== item.id) ||
         (data.meta.imdb_id != null && data.meta.imdb_id !== item.id) ||
@@ -534,20 +2046,129 @@ async function selectMedia(item, origin = null, want = null, seriesData = null) 
       return;
     }
     $('season').replaceChildren();
-    for (const season of new Set(videos.map(v => v.season))) {
+    const seasons = [...new Set(videos.map(v => v.season))];
+    for (const season of seasons) {
       addOption($('season'), season, season === 0 ? 'Specials' : 'Season ' + season);
     }
+    renderSeasonPills(seasons);
     $('episodes').hidden = false;
     return selectLinkedEpisode(want);
   } catch (e) {
     if (seq !== detailSeq) return;
     detailRequest = null;
+    $('skeletonList').hidden = true;
     lookupMessage(errorText(e), true);
     setRetry('lookupRetry', () => selectMedia(item, null, want), 'Retry episodes');
   }
 }
+
+function renderSeasonPills(seasons) {
+  const container = $('seasonPills');
+  container.replaceChildren();
+  for (const s of seasons) {
+    const btn = el('button', s === 0 ? 'Specials' : 'S' + s, 'season-pill');
+    btn.type = 'button';
+    btn.dataset.season = String(s);
+    btn.setAttribute('aria-pressed', String(String(s) === $('season').value));
+    btn.onclick = () => {
+      if ($('season').value === String(s) && seriesScope !== 'series') return;
+      $('season').value = String(s);
+      if (seriesScope === 'series') seriesScope = 'season';
+      syncScopeUi();
+      if (seriesScope === 'season') { updateEpisodes(null, false); loadSeriesScope(); }
+      else updateEpisodes();
+    };
+    container.append(btn);
+  }
+}
+
+function syncSeasonPills() {
+  const active = $('season').value;
+  for (const btn of $('seasonPills').children) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.season === active));
+  }
+}
+
+function renderEpisodeList(seasonNum) {
+  const list = $('episodeList');
+  list.replaceChildren();
+  const activeEp = $('episode').value;
+  for (const v of videos.filter(ep => ep.season === seasonNum)) {
+    const btn = el('button', undefined, 'ep-item');
+    btn.type = 'button';
+    btn.setAttribute('role', 'listitem');
+    btn.setAttribute('aria-current', String(String(v.episode) === activeEp && seriesScope === 'episode'));
+    const epGrabbed = selected && isStreamGrabbed(selected.id + ':' + v.season + ':' + v.episode);
+    const titleSpan = el('span', v.title || 'Episode ' + v.episode, 'ep-title');
+    if (epGrabbed) titleSpan.append(el('span', '✓', 'ep-grabbed'));
+    btn.append(
+      el('span', 'E' + String(v.episode).padStart(2, '0'), 'ep-num'),
+      titleSpan
+    );
+    if (v.released) {
+      const dateText = v.unreleased ? 'Upcoming · ' + v.released : v.released;
+      btn.append(el('span', dateText, v.unreleased ? 'ep-date upcoming' : 'ep-date'));
+    }
+    btn.onclick = () => {
+      $('episode').value = String(v.episode);
+      loadEpisode();
+    };
+    list.append(btn);
+  }
+}
+
+function syncScopeUi() {
+  $('scopeEpisode').setAttribute('aria-pressed', String(seriesScope === 'episode'));
+  $('scopeSeason').setAttribute('aria-pressed', String(seriesScope === 'season'));
+  $('scopeSeries').setAttribute('aria-pressed', String(seriesScope === 'series'));
+  $('seasonPills').hidden = seriesScope === 'series';
+  $('episodePickers').hidden = seriesScope === 'series';
+  $('seasonField').hidden = seriesScope === 'series';
+  $('episodeField').hidden = seriesScope !== 'episode';
+  $('episodeList').hidden = seriesScope !== 'episode';
+  $('episodeActions').hidden = seriesScope !== 'episode';
+  syncSeasonPills();
+  updateStickyBar();
+}
+
+function firstSeriesEpisode() {
+  return videos.find(v => v.season > 0) ?? videos[0] ?? null;
+}
+function firstSeasonEpisode(season) {
+  return videos.find(v => v.season === season) ?? null;
+}
+
 function selectLinkedEpisode(want) {
-  const first = videos.find(v => v.season > 0) ?? videos[0];
+  const first = firstSeriesEpisode();
+  if (want?.scope === 'series') {
+    seriesScope = 'series';
+    syncScopeUi();
+    $('season').value = String(first.season);
+    updateEpisodes(first.episode, false);
+    return loadSeriesScope();
+  }
+  if (want?.scope === 'season') {
+    seriesScope = 'season';
+    syncScopeUi();
+    const target = firstSeasonEpisode(want.season);
+    if (!target) {
+      streamRequest?.abort();
+      streamRequest = null;
+      ++streamSeq;
+      releases = [];
+      clearResultDisplay();
+      setRetry('lookupRetry', null);
+      $('season').value = String(first.season);
+      updateEpisodes(null, false);
+      lookupMessage('Season not found. Choose another season.', true);
+      return;
+    }
+    $('season').value = String(target.season);
+    updateEpisodes(target.episode, false);
+    return loadSeriesScope();
+  }
+  seriesScope = 'episode';
+  syncScopeUi();
   const target = want ? videos[episodeIndex(videos, want.season, want.episode)] : first;
   $('season').value = String((target ?? first).season);
   if (!target) {
@@ -563,16 +2184,48 @@ function selectLinkedEpisode(want) {
   }
   return updateEpisodes(target.episode);
 }
+
+function loadSeriesScope() {
+  if (!selected || !videos.length) return;
+  if (seriesScope === 'episode') return loadEpisode();
+  const anchor = seriesScope === 'series' ? firstSeriesEpisode() : firstSeasonEpisode(Number($('season').value));
+  if (!anchor) return;
+  const routeWant = seriesScope === 'series' ? {scope:'series'} : {scope:'season', season:anchor.season};
+  setRoute(titleHash(selected, routeWant), true);
+  updateStickyBar();
+  const streamId = selected.id + ':' + anchor.season + ':' + anchor.episode;
+  if (currentStreamId === streamId && !streamRequest && releases.length) {
+    $('resultsTools').hidden = false;
+    $('mobileDock').hidden = false;
+    renderReleases();
+    return;
+  }
+  return loadStreams(streamId);
+}
+
+function setSeriesScope(nextScope) {
+  if (seriesScope === nextScope) return;
+  seriesScope = nextScope;
+  syncScopeUi();
+  if (seriesScope === 'episode') {
+    const ep = $('episode').value === '' ? firstSeasonEpisode(Number($('season').value))?.episode : Number($('episode').value);
+    return updateEpisodes(ep);
+  }
+  return loadSeriesScope();
+}
+
 function showSearch() {
   cancelDetail();
   selected = null;
   $('detail').hidden = true;
+  $('stickyTitleBar').hidden = true;
   clearResultDisplay();
   setRetry('lookupRetry', null);
   $('searchView').hidden = false;
   (titleOrigin?.isConnected ? titleOrigin : $('query')).focus();
 }
-$('changeTitle').onclick = () => {
+
+function goBackToSearch() {
   if (hasNav && history.state?.fromSearch) { history.back(); return; }
   showSearch();
   if (lastSearch?.outcome) showSearchOutcome(lastSearch, true);
@@ -581,7 +2234,18 @@ $('changeTitle').onclick = () => {
     status('searchStatus', '');
   }
   setRoute(lastSearch ? '#/s/' + lastSearch.type + '/' + encodeURIComponent(lastSearch.q) : '', true);
-};
+}
+$('changeTitle').onclick = goBackToSearch;
+$('stickyBack').onclick = goBackToSearch;
+
+function formatAirDate(raw) {
+  const text = cleanText(raw);
+  if (!text) return {released:'', unreleased:false};
+  const ms = Date.parse(text);
+  if (!Number.isFinite(ms)) return {released:'', unreleased:false};
+  const iso = new Date(ms).toISOString().slice(0, 10);
+  return {released: iso, unreleased: ms > Date.now()};
+}
 
 function readEpisodes(items) {
   const episodes = new Map();
@@ -590,26 +2254,36 @@ function readEpisodes(items) {
       !Number.isSafeInteger(row.episode) || row.episode < 0) continue;
     const key = row.season + ':' + row.episode;
     const title = cleanText(row.title) || cleanText(row.name);
+    const {released, unreleased} = formatAirDate(row.released || row.firstAired);
     if (!episodes.has(key) || (!episodes.get(key).title && title)) {
-      episodes.set(key, {season: row.season, episode: row.episode, title});
+      const entry = {season: row.season, episode: row.episode, title};
+      if (released) { entry.released = released; entry.unreleased = unreleased; }
+      episodes.set(key, entry);
     }
   }
   return [...episodes.values()].sort((a,b) => a.season-b.season || a.episode-b.episode);
 }
+
 function updateEpisodes(episode = null, load = true) {
+  const seasonNum = Number($('season').value);
   $('episode').replaceChildren();
-  for (const v of videos.filter(v => v.season === Number($('season').value))) {
-    addOption($('episode'), v.episode, v.title ? v.episode + '. ' + v.title : 'Episode ' + v.episode);
+  for (const v of videos.filter(v => v.season === seasonNum)) {
+    const base = v.title ? v.episode + '. ' + v.title : 'Episode ' + v.episode;
+    addOption($('episode'), v.episode, v.unreleased ? base + ' (Upcoming)' : base);
   }
+  syncSeasonPills();
   if (!load) {
     $('episode').value = '';
     $('previousEpisode').disabled = true;
     $('nextEpisode').disabled = true;
+    renderEpisodeList(seasonNum);
     return;
   }
   if (episode != null) $('episode').value = String(episode);
+  renderEpisodeList(seasonNum);
   return loadEpisode();
 }
+
 function episodeIndex(episodes, season, episode) {
   return episodes.findIndex(v => v.season === season && v.episode === episode);
 }
@@ -617,16 +2291,20 @@ function currentEpisodeIndex() {
   if ($('episode').value === '') return -1;
   return episodeIndex(videos, Number($('season').value), Number($('episode').value));
 }
+
 function loadEpisode() {
   const index = currentEpisodeIndex();
   const target = videos[index];
   $('previousEpisode').disabled = index <= 0;
   $('nextEpisode').disabled = index < 0 || index >= videos.length - 1;
   if (selected && target) {
+    renderEpisodeList(target.season);
     setRoute(titleHash(selected, target), true);
+    updateStickyBar();
     return loadStreams(selected.id + ':' + target.season + ':' + target.episode);
   }
 }
+
 function stepEpisode(delta, control) {
   const index = currentEpisodeIndex();
   if (index < 0) return;
@@ -636,10 +2314,71 @@ function stepEpisode(delta, control) {
   updateEpisodes(target.episode);
   if (control.disabled) $('episode').focus({preventScroll:true});
 }
-$('season').onchange = () => updateEpisodes();
+
+$('season').onchange = () => seriesScope === 'season' ? (updateEpisodes(null, false), loadSeriesScope()) : updateEpisodes();
 $('episode').onchange = loadEpisode;
 $('previousEpisode').onclick = () => stepEpisode(-1, $('previousEpisode'));
 $('nextEpisode').onclick = () => stepEpisode(1, $('nextEpisode'));
+$('stickyPrev').onclick = () => stepEpisode(-1, $('stickyPrev'));
+$('stickyNext').onclick = () => stepEpisode(1, $('stickyNext'));
+$('scopeEpisode').onclick = () => setSeriesScope('episode');
+$('scopeSeason').onclick = () => setSeriesScope('season');
+$('scopeSeries').onclick = () => setSeriesScope('series');
+
+function detectPackScope(torrentName, filename, raw, fileIdx) {
+  const header = torrentName || raw.split('\n')[0] || '';
+  if (/\b(?:complete\s+(?:series|collection)|full\s+series|all\s+seasons|series\s+pack)\b/i.test(header) ||
+      /\bS\d{1,2}\s*[-–]\s*S?\d{1,2}\b/i.test(header) ||
+      /\bSeasons?\s*\d{1,2}\s*(?:[-–&]|to)\s*\d{1,2}\b/i.test(header)) {
+    return 'series';
+  }
+  const epRange = header.match(/(?:S\d{1,2}|\b)E(\d{1,3})\s*[-–]\s*E?(\d{1,3})\b/i);
+  const multiEpPack = !!epRange && (Number(epRange[2]) - Number(epRange[1]) >= 2);
+  const singleEp = (/\bS\d{1,2}E\d{1,3}\b/i.test(header) || /\b\d{1,2}x\d{1,3}\b/i.test(header)) && !multiEpPack;
+  if (!singleEp && (
+      multiEpPack ||
+      /\bS\d{1,2}\b/i.test(header) ||
+      /\bSeason\s*\d{1,2}\b/i.test(header) ||
+      /\bComplete\s*Season\b/i.test(header) ||
+      (Number.isInteger(fileIdx) && filename && torrentName && torrentName !== filename))) {
+    return 'season';
+  }
+  return 'episode';
+}
+
+const LANG_PATTERNS = [
+  ['Multi', /\b(?:multi(?:[- ]?audio)?|dual[- ]?audio)\b/i],
+  ['Hindi', /(?:🇮🇳|\bhindi\b|\bhin\b)/i],
+  ['Tamil', /\b(?:tamil|tam)\b/i],
+  ['Telugu', /\b(?:telugu|tel)\b/i],
+  ['English', /(?:🇬🇧|🇺🇸|\benglish\b|\beng\b)/i],
+  ['Spanish', /(?:🇪🇸|🇲🇽|\bspanish\b|\bespañol\b|\blatino\b)/i],
+  ['French', /(?:🇫🇷|\bfrench\b|\bfrançais\b|\btruefrench\b|\bvff\b)/i],
+  ['German', /(?:🇩🇪|\bgerman\b|\bdeutsch\b)/i],
+  ['Italian', /(?:🇮🇹|\bitalian\b|\bita\b)/i],
+  ['Japanese', /(?:🇯🇵|\bjapanese\b|\bjpn\b)/i],
+  ['Korean', /(?:🇰🇷|\bkorean\b|\bkor\b)/i],
+];
+const parseLanguages = raw => LANG_PATTERNS.filter(([, re]) => re.test(raw)).map(([lang]) => lang);
+
+function buildMagnet(hash, name, sources) {
+  const params = new URLSearchParams();
+  params.set('dn', name);
+  const trackers = new Set();
+  for (const source of Array.isArray(sources) ? sources : []) {
+    if (typeof source === 'string' && /^tracker:(udp|https?|wss?):\/\//i.test(source)) {
+      const tracker = source.slice(8);
+      if (!trackers.has(tracker)) { trackers.add(tracker); params.append('tr', tracker); }
+    }
+  }
+  if (providerOpts.extraTrackers) {
+    for (const tracker of FALLBACK_TRACKERS) {
+      if (!trackers.has(tracker)) { trackers.add(tracker); params.append('tr', tracker); }
+    }
+  }
+  return `magnet:?xt=urn:btih:${hash}&${params.toString().replace(/\+/g, '%20')}`;
+}
+
 function parseRelease(stream) {
   if (!stream || typeof stream !== 'object' || Array.isArray(stream)) return null;
   if (typeof stream.infoHash !== 'string' || !/^[a-f0-9]{40}$/i.test(stream.infoHash)) return null;
@@ -658,20 +2397,23 @@ function parseRelease(stream) {
   const units = {KB:1e3, MB:1e6, GB:1e9, TB:1e12, KIB:1024, MIB:1024**2, GIB:1024**3, TIB:1024**4};
   const bytes = size ? Number(size[1].replace(/,/g,'')) * units[size[2].toUpperCase()] : NaN;
   const sizeBytes = Number.isFinite(bytes) ? bytes : null;
-  const name = filename || title.split('\n')[0] || provider || 'Torrent';
+  const torrentName = title.split('\n')[0]?.trim() || '';
+  const fileIdx = Number.isSafeInteger(stream.fileIdx) && stream.fileIdx >= 0 ? stream.fileIdx : null;
+  const packScope = detectPackScope(torrentName, filename, raw, fileIdx);
+  const name = (packScope !== 'episode' && torrentName) ? torrentName : (filename || torrentName || provider || 'Torrent');
   const hash = stream.infoHash.toLowerCase();
-  const params = new URLSearchParams();
-  params.set('dn', name);
-  const trackers = new Set();
-  for (const source of Array.isArray(stream.sources) ? stream.sources : []) {
-    if (typeof source === 'string' && /^tracker:(udp|https?|wss?):\/\//i.test(source)) {
-      const tracker = source.slice(8);
-      if (!trackers.has(tracker)) { trackers.add(tracker); params.append('tr', tracker); }
-    }
-  }
-  return {hash, name, raw, quality, tags: releaseTags(raw), seeds, size: sizeBytes === null ? null : size[1] + ' ' + size[2], sizeBytes,
-    magnet: `magnet:?xt=urn:btih:${hash}&${params.toString().replace(/\+/g, '%20')}`,
-    fileIdx: Number.isSafeInteger(stream.fileIdx) && stream.fileIdx >= 0 ? stream.fileIdx : null};
+  const sources = Array.isArray(stream.sources) ? stream.sources : [];
+  return {
+    hash, name, raw, quality, packScope,
+    tags: releaseTags(raw),
+    languages: parseLanguages(raw),
+    seeds,
+    size: sizeBytes === null ? null : size[1] + ' ' + size[2],
+    sizeBytes,
+    sources,
+    magnet: buildMagnet(hash, name, sources),
+    fileIdx,
+  };
 }
 
 function parseStreams(streams) {
@@ -682,22 +2424,30 @@ function parseStreams(streams) {
   }
   return [...unique.values()];
 }
+
 const hasNav = typeof location !== 'undefined' && typeof history !== 'undefined';
 let routing = false, lastSearch = null;
-const titleHash = (item, ep) => '#/t/' + item.type + '/' + item.id + (ep ? '/' + ep.season + '/' + ep.episode : '');
+const titleHash = (item, ep) => '#/t/' + item.type + '/' + item.id + (!ep ? '' : ep.scope === 'series' ? '/complete' : ep.scope === 'season' ? '/season/' + ep.season : '/' + ep.season + '/' + ep.episode);
 function setRoute(hash, replace = false, state = null) {
   if (!hasNav || routing || location.hash === hash || (!hash && !location.hash)) return;
   history[replace ? 'replaceState' : 'pushState'](replace ? history.state : state, '', hash || location.pathname + location.search);
 }
+
 const pageSize = 25;
 let filteredReleases = [];
 let visibleCount = 0;
 let copySequence = 0;
 let currentStreamId = null;
-$('refreshReleases').onclick = () => {if (selected && currentStreamId && !streamRequest) return loadStreams(currentStreamId);};
+let deepScannedScope = null;
+
+function doRefresh() {
+  if (selected && currentStreamId && !streamRequest) return loadStreams(currentStreamId, true);
+}
+$('refreshReleases').onclick = doRefresh;
+$('stickyRefresh').onclick = doRefresh;
 $('resetFilters').onclick = () => {filters = defaultFilters(); $('sort').value = 'provider'; renderReleases(); $('openFilters').focus({preventScroll:true});};
 
-async function loadStreams(id) {
+async function loadStreams(id, bypassCache = false) {
   if (!selected) return;
   streamRequest?.abort();
   const controller = new AbortController();
@@ -711,10 +2461,13 @@ async function loadStreams(id) {
   $('refreshReleases').setAttribute('aria-disabled','true');
   setRetry('lookupRetry', null);
   lookupMessage('Looking up torrents…');
+  $('skeletonList').hidden = false;
   try {
-    const result = await json(T + '/stream/' + type + '/' + id + '.json',{signal:controller.signal});
+    const url = torrentioBaseUrl() + '/stream/' + type + '/' + id + '.json';
+    const result = await json(url, {signal:controller.signal, bypassCache});
     if (seq !== streamSeq) return;
     streamRequest = null;
+    $('skeletonList').hidden = true;
     $('refreshReleases').setAttribute('aria-disabled','false');
     releases = parseStreams(providerArray(result?.streams));
     lookupMessage('');
@@ -723,38 +2476,65 @@ async function loadStreams(id) {
       return;
     }
     $('resultsTools').hidden = false;
+    $('mobileDock').hidden = false;
     renderReleases();
   } catch (e) {
     if (seq !== streamSeq) return;
     streamRequest = null;
+    $('skeletonList').hidden = true;
     $('refreshReleases').setAttribute('aria-disabled','false');
     lookupMessage(errorText(e), true);
     setRetry('lookupRetry', () => {
       $('selectedTitle').focus({preventScroll:true});
-      loadStreams(id);
+      loadStreams(id, true);
     },'Retry torrents');
   }
 }
 
 function releaseCard(r) {
   const row = el('article', undefined, 'torrent');
-  const info = el('div');
+  row.tabIndex = -1;
+  const info = el('div', undefined, 'torrent-main');
   const name = el('h3', r.name, 'release-title');
   name.tabIndex = -1;
-  info.append(
-    el('span', r.quality === 'Unknown' ? 'Quality unknown' : r.quality, 'pill'),
-    el('span', r.seeds == null ? 'Seeds unknown' : r.seeds + (r.seeds === 1 ? ' seed' : ' seeds'), 'pill seeds-' + (r.seeds == null ? 'na' : r.seeds >= 20 ? 'hi' : r.seeds >= 3 ? 'mid' : 'lo')),
-    el('span', r.size || 'Size unknown', 'pill'),
+
+  const meta = el('div', undefined, 'meta-row');
+  meta.append(
+    el('span', r.quality === 'Unknown' ? 'Quality?' : r.quality, 'pill qual'),
+    el('span', r.seeds == null ? 'Seeds?' : r.seeds + (r.seeds === 1 ? ' seed' : ' seeds'), 'pill seeds-' + (r.seeds == null ? 'na' : r.seeds >= 20 ? 'hi' : r.seeds >= 3 ? 'mid' : 'lo')),
+    el('span', r.size || 'Size?', 'pill'),
+    ...(selected?.type === 'series' && r.packScope === 'series' ? [el('span', 'Complete series', 'pill pack')] : selected?.type === 'series' && r.packScope === 'season' ? [el('span', 'Season pack', 'pill pack')] : []),
+    ...(isHashGrabbed(r.hash) ? [el('span', 'Grabbed ✓', 'pill grabbed')] : []),
     ...(r.tags || []).slice(0, 4).map(t => el('span', t, t === 'CAM/TS' ? 'pill warn' : 'pill')),
-    name);
-  if (r.raw && r.raw !== r.name) {
-    const details = el('details', undefined, 'release-details');
-    details.append(el('summary', 'Release details'), el('div', r.raw, 'name'));
-    info.append(details);
-  }
+    ...(r.languages || []).slice(0, 2).map(l => el('span', l, 'pill lang'))
+  );
+
+  info.append(name, meta);
+
   if (Number.isInteger(r.fileIdx)) {
-    info.append(el('div', 'File ' + (r.fileIdx + 1) + ' · Opens full torrent', 'sub'));
+    info.append(el('div', selected?.type === 'series' && seriesScope !== 'episode'
+      ? 'Multi-file pack · Opens full torrent'
+      : 'File ' + (r.fileIdx + 1) + ' · Opens full torrent', 'sub'));
   }
+  const details = el('details', undefined, 'release-details');
+  details.append(el('summary', 'Release details'));
+  if (r.raw && r.raw !== r.name) details.append(el('div', r.raw, 'name'));
+  const hashRow = el('div', undefined, 'hash-row');
+  const trackerCount = (r.sources || []).filter(s => typeof s === 'string' && /^tracker:/i.test(s)).length;
+  hashRow.append(el('code', r.hash.slice(0, 12) + '…' + r.hash.slice(-6) + (trackerCount ? ' · ' + trackerCount + ' tr' : '')));
+  const copyHash = el('button', 'Copy hash');
+  copyHash.type = 'button';
+  copyHash.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(r.hash);
+      showToast('Info hash copied');
+    } catch { window.prompt?.('Copy info hash:', r.hash); }
+  };
+  hashRow.append(copyHash);
+  details.append(hashRow);
+  info.append(details);
+
+  const magnetUri = buildMagnet(r.hash, r.name, r.sources);
   const actions = el('div', undefined, 'actions');
   const copy = el('button', 'Copy magnet', 'primary');
   copy.type = 'button';
@@ -764,22 +2544,38 @@ function releaseCard(r) {
     const isCurrent = () => copy.isConnected && attempt === copySequence;
     $('copyStatus').textContent = '';
     try {
-      await navigator.clipboard.writeText(r.magnet);
+      await navigator.clipboard.writeText(magnetUri);
       if (!isCurrent()) return;
-      copy.textContent = 'Copied!';
+      copy.textContent = 'Copied ✓';
       $('copyStatus').textContent = 'Magnet link copied.';
+      markGrabbed(r.hash, currentStreamId);
+      if (!meta.querySelector?.('.pill.grabbed')) meta.append(el('span', 'Grabbed ✓', 'pill grabbed'));
+      showToast('Magnet copied');
       setTimeout(() => {
         if (copy.dataset.copyAttempt === String(attempt)) copy.textContent = 'Copy magnet';
         if (isCurrent()) $('copyStatus').textContent = '';
       }, 1500);
       copy.dataset.copyAttempt = String(attempt);
     } catch {
-      if (isCurrent()) window.prompt('Copy this magnet link:', r.magnet);
+      if (isCurrent()) window.prompt('Copy this magnet link:', magnetUri);
     }
   };
-  const open = el('a', 'Open client', 'action');
-  open.href = r.magnet;
-  open.setAttribute('aria-label','Open client for ' + r.name);
+  const customTarget = resolveHandoffUrl(providerOpts.handoffUrl, magnetUri, r.hash);
+  const open = el('a', customTarget ? 'Send ↗' : 'Open ↗', 'action');
+  open.href = customTarget || magnetUri;
+  if (customTarget) {
+    open.target = '_blank';
+    open.rel = 'noopener noreferrer';
+  }
+  open.setAttribute('aria-label', (customTarget ? 'Send to custom client for ' : 'Open client for ') + r.name);
+  open.onclick = () => {
+    markGrabbed(r.hash, currentStreamId);
+    if (!meta.querySelector?.('.pill.grabbed')) meta.append(el('span', 'Grabbed ✓', 'pill grabbed'));
+    if (customTarget && !/\{(?:magnet|hash)\}/.test(providerOpts.handoffUrl)) {
+      navigator.clipboard?.writeText(magnetUri).catch(() => {});
+      showToast('Magnet copied · Opening target');
+    }
+  };
   actions.append(copy, open);
   row.append(info, actions);
   return row;
@@ -808,12 +2604,22 @@ function showNextPage(focusFirst = false) {
 
 const defaultFilters = () => ({quality:'all', maxGb:null, minSeeds:null, text:''});
 let filters = defaultFilters();
+const VALID_LANGS = ['all','Multi','English','Hindi','Tamil','Telugu','Spanish','French','German','Italian','Japanese','Korean'];
+
 function normalizePrefs(value) {
   const f = isRecord(value) && isRecord(value.filters) ? value.filters : {}, d = defaultFilters();
   const num = (v, min, max, int) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max && (!int || Number.isInteger(v)) ? v : null;
-  return {filters:{quality:['all','2160p','1080p','720p','480p','Unknown'].includes(f.quality) ? f.quality : d.quality,
-    maxGb:num(f.maxGb, 0.01, 100000), minSeeds:num(f.minSeeds, 0, 1e9, true), text:cleanText(f.text).slice(0, 100)},
-    sort:['provider','best','seeds','quality','small','large'].includes(value?.sort) ? value.sort : 'provider'};
+  const outFilters = {
+    quality:['all','2160p','1080p','720p','480p','Unknown'].includes(f.quality) ? f.quality : d.quality,
+    maxGb:num(f.maxGb, 0.01, 100000),
+    minSeeds:num(f.minSeeds, 0, 1e9, true),
+    text:cleanText(f.text).slice(0, 100),
+  };
+  if (f.lang && VALID_LANGS.includes(f.lang) && f.lang !== 'all') outFilters.lang = f.lang;
+  return {
+    filters: outFilters,
+    sort:['provider','best','seeds','quality','small','large'].includes(value?.sort) ? value.sort : 'provider',
+  };
 }
 function readPrefs() {
   try { return normalizePrefs(JSON.parse(readLocal(storageKeys.defaults) || 'null')); } catch { return normalizePrefs(null); }
@@ -823,28 +2629,45 @@ function syncDefaultsUi(message = '', error = false) {
   $('clearDefaults').hidden = JSON.stringify(prefs) === JSON.stringify(normalizePrefs(null));
   status('defaultsStatus', message, error);
 }
+
 const presets = {
   presetHd: {...defaultFilters(), quality:'1080p', maxGb:3, sort:'provider'},
   preset4k: {...defaultFilters(), quality:'2160p', sort:'provider'},
   presetSmall: {...defaultFilters(), sort:'small'},
 };
 
-const TAGS = [['REMUX',/\bremux\b/i],['BluRay',/\b(?:blu-?ray|bdrip|brrip)\b/i],['WEB-DL',/\bweb[-. ]?(?:dl|rip)\b/i],
-  ['HDR',/\bhdr(?:10\+?)?\b/i],['DV',/\b(?:dolby[ .]?vision|dv)\b/i],['HEVC',/\b(?:hevc|x265|h\.?265)\b/i],
-  ['CAM/TS',/\b(?:hdcam|hd-?ts|telesync|telecine|cam-?rip|dvdscr|screener)\b/i]];
+const TAGS = [
+  ['REMUX',/\bremux\b/i],
+  ['BluRay',/\b(?:blu-?ray|bdrip|brrip)\b/i],
+  ['WEB-DL',/\bweb[-. ]?(?:dl|rip)\b/i],
+  ['HDR',/\bhdr(?:10\+?)?\b/i],
+  ['DV',/\b(?:dolby[ .]?vision|dv)\b/i],
+  ['HEVC',/\b(?:hevc|x265|h\.?265)\b/i],
+  ['AV1',/\bav1\b/i],
+  ['Atmos',/\batmos\b/i],
+  ['TrueHD',/\btruehd\b/i],
+  ['DTS-HD',/\bdts[-. ]?hd\b/i],
+  ['DDP5.1',/\b(?:ddp|dd\+|eac3)[ .]?5\.1\b/i],
+  ['CAM/TS',/\b(?:hdcam|hd-?ts|telesync|telecine|cam-?rip|dvdscr|screener)\b/i],
+];
 const releaseTags = raw => TAGS.filter(([, re]) => re.test(raw)).map(([tag]) => tag);
+
 function bestScore(r) {
-  const tags = r.tags || [], bonus = {'BluRay':8,'WEB-DL':8,'REMUX':4,'HEVC':2,'HDR':2,'DV':1,'CAM/TS':-200};
+  const tags = r.tags || [], bonus = {'BluRay':8,'WEB-DL':8,'REMUX':4,'HEVC':2,'AV1':2,'HDR':2,'DV':1,'Atmos':2,'TrueHD':2,'CAM/TS':-200};
   return ({2160:40,1080:30,720:18,480:8}[parseInt(r.quality)] || 0) +
     (r.seeds == null ? 0 : r.seeds === 0 ? -25 : Math.min(30, Math.log10(r.seeds + 1) * 12)) +
     tags.reduce((sum, tag) => sum + (bonus[tag] || 0), 0) +
-    (r.sizeBytes == null ? -3 : r.sizeBytes > 40e9 ? -10 : 0);
+    (r.sizeBytes == null ? -3 : (r.packScope || 'episode') === 'episode' && r.sizeBytes > 40e9 ? -10 : 0);
 }
-function filterReleases(items, filter, order) {
+
+function filterReleases(items, filter, order, scope = 'episode') {
   const max = filter.maxGb == null ? null : filter.maxGb * 1e9;
-  const needle = filter.text.toLowerCase();
+  const needle = (filter.text || '').toLowerCase();
+  const lang = filter.lang || 'all';
   const visible = items.filter(r =>
+    (scope === 'episode' || r.packScope === scope) &&
     (filter.quality === 'all' || r.quality === filter.quality) &&
+    (lang === 'all' || (r.languages || []).includes(lang)) &&
     (max == null || (r.sizeBytes != null && r.sizeBytes < max)) &&
     (filter.minSeeds == null || (r.seeds != null && r.seeds >= filter.minSeeds)) &&
     r.raw.toLowerCase().includes(needle));
@@ -860,13 +2683,18 @@ function filterReleases(items, filter, order) {
 function renderFilters() {
   const chips = $('filterChips');
   chips.replaceChildren();
+  const lang = filters.lang || 'all';
   const entries = [
     ['quality', filters.quality !== 'all' && filters.quality],
+    ['lang', lang !== 'all' && lang],
     ['maxGb', filters.maxGb != null && 'Under ' + filters.maxGb + ' GB'],
     ['minSeeds', filters.minSeeds != null && 'At least ' + filters.minSeeds + ' seeds'],
     ['text', filters.text && 'Contains: ' + filters.text],
   ].filter(([, label]) => label);
-  $('openFilters').textContent = entries.length ? 'Filters (' + entries.length + ')' : 'Filters';
+  const labelText = entries.length ? 'Filters (' + entries.length + ')' : 'Filters';
+  $('openFilters').textContent = labelText;
+  $('dockFilters').textContent = labelText;
+  $('dockSort').textContent = $('sort').value === 'best' ? 'Sort: Best' : 'Best match';
   $('resetFilters').hidden = !entries.length && $('sort').value === 'provider';
   chips.hidden = !entries.length;
   for (const [field, label] of entries) {
@@ -881,64 +2709,179 @@ function renderFilters() {
     chips.append(button);
   }
   for (const [id, preset] of Object.entries(presets)) {
-    const active = ['quality','maxGb','minSeeds','text'].every(key => filters[key] === preset[key]) && $('sort').value === preset.sort;
+    const active = ['quality','maxGb','minSeeds','text'].every(key => filters[key] === preset[key]) &&
+      (filters.lang || 'all') === (preset.lang || 'all') &&
+      $('sort').value === preset.sort;
     $(id).setAttribute('aria-pressed', String(active));
   }
 }
 
 function renderReleases() {
   renderFilters();
-  filteredReleases = filterReleases(releases, filters, $('sort').value);
+  const scope = selected?.type === 'series' ? seriesScope : 'episode';
+  filteredReleases = filterReleases(releases, filters, $('sort').value, scope);
   visibleCount = 0;
   $('copyStatus').textContent = '';
   $('torrentResults').replaceChildren();
   showNextPage();
+  const canDeepScan = selected?.type === 'series' && scope !== 'episode' && deepScanAnchors(scope).length > 0 && deepScannedScope !== (scope + ':' + $('season').value);
+  $('deepScanPacks').hidden = !canDeepScan;
+  $('deepScanPacks').disabled = false;
+  $('deepScanPacks').textContent = !filteredReleases.length
+    ? 'Scan more episodes for ' + (scope === 'season' ? 'season packs' : 'series packs')
+    : 'Scan more episodes for additional packs';
+  if (!filteredReleases.length && releases.length && scope !== 'episode') {
+    status('torrentStatus', scope === 'season'
+      ? 'No season packs found on Episode 1. Try scanning more episodes, Full series, or Episode.'
+      : 'No complete series packs found on Episode 1. Try scanning more episodes or Season pack.');
+  }
 }
+function deepScanAnchors(scope) {
+  if (!selected || !videos.length) return [];
+  const candidates = [];
+  if (scope === 'season') {
+    const eps = videos.filter(v => v.season === Number($('season').value));
+    if (eps.length >= 2) candidates.push(eps[1]);
+    if (eps.length >= 3) candidates.push(eps[eps.length - 1]);
+  } else if (scope === 'series') {
+    const main = videos.filter(v => v.season > 0);
+    const pool = main.length ? main : videos;
+    if (pool.length >= 2) candidates.push(pool[1]);
+    const lastSeason = pool[pool.length - 1]?.season;
+    const lastSeasonFirst = pool.find(v => v.season === lastSeason);
+    if (lastSeasonFirst) candidates.push(lastSeasonFirst);
+  }
+  const seen = new Set([currentStreamId]);
+  const ids = [];
+  for (const ep of candidates) {
+    const id = selected.id + ':' + ep.season + ':' + ep.episode;
+    if (!seen.has(id)) { seen.add(id); ids.push(id); }
+  }
+  return ids;
+}
+async function deepScanPacks() {
+  if (!selected || selected.type !== 'series' || seriesScope === 'episode' || streamRequest) return;
+  const scope = seriesScope;
+  const anchors = deepScanAnchors(scope);
+  if (!anchors.length) return;
+  const seq = ++streamSeq;
+  const controller = new AbortController();
+  streamRequest = controller;
+  $('deepScanPacks').disabled = true;
+  $('deepScanPacks').textContent = 'Scanning more episodes…';
+  try {
+    const settled = await Promise.allSettled(anchors.map(id =>
+      json(torrentioBaseUrl() + '/stream/series/' + id + '.json', {signal: controller.signal})
+    ));
+    if (seq !== streamSeq) return;
+    streamRequest = null;
+    const byHash = new Map(releases.map(r => [r.hash, r]));
+    let added = 0;
+    for (const res of settled) {
+      if (res.status !== 'fulfilled') continue;
+      for (const rel of parseStreams(Array.isArray(res.value?.streams) ? res.value.streams : [])) {
+        if (!byHash.has(rel.hash)) { byHash.set(rel.hash, rel); added++; }
+      }
+    }
+    releases = [...byHash.values()];
+    deepScannedScope = scope + ':' + $('season').value;
+    renderReleases();
+    showToast(added ? 'Found ' + added + ' additional release' + (added === 1 ? '' : 's') : 'No additional packs found');
+  } catch {
+    if (seq !== streamSeq) return;
+    streamRequest = null;
+    $('deepScanPacks').disabled = false;
+    renderReleases();
+  }
+}
+$('deepScanPacks').onclick = deepScanPacks;
+
 function fillFilterFields(filter) {
   $('quality').value = filter.quality;
+  $('languageFilter').value = filter.lang || 'all';
   $('maxSize').value = filter.maxGb == null ? '' : String(filter.maxGb);
   $('minSeeds').value = filter.minSeeds == null ? '' : String(filter.minSeeds);
   $('releaseFilter').value = filter.text;
+  $('optExcludeCam').checked = providerOpts.excludeCam;
+  $('optExtraTrackers').checked = providerOpts.extraTrackers;
+  $('optPriorityLang').value = providerOpts.priorityLang;
+  $('optHandoffUrl').value = providerOpts.handoffUrl;
 }
-$('openFilters').onclick = () => {
+
+function openFilterDialog() {
   fillFilterFields(filters);
   syncDefaultsUi();
   $('filterDialog').showModal();
+}
+$('openFilters').onclick = openFilterDialog;
+$('dockFilters').onclick = openFilterDialog;
+$('dockSort').onclick = () => {
+  $('sort').value = $('sort').value === 'best' ? 'seeds' : 'best';
+  renderReleases();
+  showToast($('sort').value === 'best' ? 'Sorted by Best match' : 'Sorted by Most seeders');
 };
+$('dockTop').onclick = () => window.scrollTo?.({top: 0, behavior: 'smooth'});
+
 $('clearDraft').onclick = () => fillFilterFields(defaultFilters());
 $('cancelFilters').onclick = () => $('filterDialog').close();
+
 function readFilterFields() {
   const raw = $('maxSize').value;
   const maxGb = raw === '' ? null : Number(raw);
   if (maxGb != null && (!Number.isFinite(maxGb) || maxGb < 0.01 || maxGb > 100000)) return null;
   const minSeeds = $('minSeeds').value === '' ? null : Number($('minSeeds').value);
   if (minSeeds != null && (!Number.isSafeInteger(minSeeds) || minSeeds < 0 || minSeeds > 1e9)) return null;
-  return {quality:$('quality').value, maxGb, minSeeds, text:$('releaseFilter').value.trim()};
+  const lang = VALID_LANGS.includes($('languageFilter').value) ? $('languageFilter').value : 'all';
+  return {...(lang !== 'all' ? {lang} : {}), quality:$('quality').value, maxGb, minSeeds, text:$('releaseFilter').value.trim()};
 }
+
+function applyProviderOptionsFromDialog() {
+  const nextOpts = normalizeProviderOpts({
+    excludeCam: !!$('optExcludeCam').checked,
+    extraTrackers: !!$('optExtraTrackers').checked,
+    priorityLang: $('optPriorityLang').value,
+    handoffUrl: $('optHandoffUrl').value,
+  });
+  const sourceChanged = nextOpts.excludeCam !== providerOpts.excludeCam || nextOpts.priorityLang !== providerOpts.priorityLang;
+  const trackersChanged = nextOpts.extraTrackers !== providerOpts.extraTrackers;
+  providerOpts = nextOpts;
+  writeLocal(storageKeys.provider, JSON.stringify(providerOpts));
+  return {sourceChanged, trackersChanged};
+}
+
 $('filterForm').addEventListener('submit', event => {
   event.preventDefault();
   const next = readFilterFields();
   if (!next) return;
   filters = next;
+  const {sourceChanged} = applyProviderOptionsFromDialog();
   $('filterDialog').close();
-  renderReleases();
+  if (sourceChanged && selected && currentStreamId) {
+    loadStreams(currentStreamId, true);
+  } else {
+    renderReleases();
+  }
 });
+
 $('saveDefaults').onclick = () => {
   if ($('filterForm').reportValidity?.() === false) return;
   const next = readFilterFields();
   if (!next) return;
-  prefs = {filters: next, sort: $('sort').value};
+  prefs = normalizePrefs({filters: next, sort: $('sort').value});
   const ok = writeLocal(storageKeys.defaults, JSON.stringify(prefs));
+  applyProviderOptionsFromDialog();
   filters = next;
   renderReleases();
   syncDefaultsUi(ok ? 'Saved. New titles open with these filters and sort.' : 'Applied for this session only; device storage is unavailable.', !ok);
 };
+
 $('clearDefaults').onclick = () => {
   prefs = normalizePrefs(null);
   const ok = writeLocal(storageKeys.defaults, JSON.stringify(prefs));
   $('saveDefaults').focus({preventScroll:true});
   syncDefaultsUi(ok ? 'Default cleared.' : 'Cleared for this session only; device storage is unavailable.', !ok);
 };
+
 for (const [id, {sort, ...state}] of Object.entries(presets)) {
   $(id).onclick = () => {
     filters = {...state};
@@ -948,6 +2891,7 @@ for (const [id, {sort, ...state}] of Object.entries(presets)) {
 }
 $('sort').onchange = renderReleases;
 $('showMore').onclick = () => showNextPage(true);
+
 async function openTitle(type, id, want) {
   cancelSearch();
   const seq = ++searchSeq;
@@ -955,6 +2899,7 @@ async function openTitle(type, id, want) {
   selected = null;
   titleOrigin = null;
   $('detail').hidden = true;
+  $('stickyTitleBar').hidden = true;
   clearResultDisplay();
   $('searchView').hidden = false;
   setRetry('searchRetry', null);
@@ -986,19 +2931,26 @@ async function openTitle(type, id, want) {
     }, 'Retry title');
   }
 }
+
 function parseRoute(hash) {
-  const match = /^#\/([ts])\/(movie|series|all)\/([^/]+?)(?:\/(\d+)\/(\d+))?$/.exec(hash);
+  const match = /^#\/([ts])\/(movie|series|all)\/([^/]+?)(?:\/(complete)|\/season\/(\d+)|\/(\d+)\/(\d+))?$/.exec(hash);
   if (!match) return null;
-  const [,kind,type,encoded,rawSeason,rawEpisode] = match;
+  const [,kind,type,encoded,complete,packSeason,rawSeason,rawEpisode] = match;
   let value;
   try { value = decodeURIComponent(encoded); } catch { return null; }
-  if (kind === 's') return !rawSeason && value.trim() && value.length <= 200 ? {kind,type,value,want:null} : null;
+  if (kind === 's') return !complete && packSeason == null && rawSeason == null && value.trim() && value.length <= 200 ? {kind,type,value,want:null} : null;
   if (type === 'all' || !validId(value)) return null;
+  if (complete) return type === 'series' ? {kind,type,value,want:{scope:'series'}} : null;
+  if (packSeason != null) {
+    const season = Number(packSeason);
+    return type === 'series' && Number.isSafeInteger(season) ? {kind,type,value,want:{scope:'season',season}} : null;
+  }
   if (rawSeason == null) return {kind,type,value,want:null};
   const season = Number(rawSeason), episode = Number(rawEpisode);
   return type === 'series' && Number.isSafeInteger(season) && Number.isSafeInteger(episode)
     ? {kind,type,value,want:{season,episode}} : null;
 }
+
 async function applyRoute() {
   if ($('filterDialog').open) $('filterDialog').close();
   const route = parseRoute(location.hash);
@@ -1013,6 +2965,7 @@ async function applyRoute() {
       $('mediaResults').replaceChildren();
       $('query').value = '';
       $('type').value = 'all';
+      syncClearQuery();
       if (leavingTitle && !titleOrigin?.isConnected) $('query').focus();
       setRetry('searchRetry', null);
       status('searchStatus', location.hash.startsWith('#/') ? 'Invalid Magnet Finder link.' : '', location.hash.startsWith('#/'));
@@ -1026,6 +2979,7 @@ async function applyRoute() {
       } else {
         $('query').value = value;
         $('type').value = type;
+        syncClearQuery();
         job = searchMedia(value,type);
         if (leavingTitle) $('query').focus();
       }
@@ -1034,7 +2988,13 @@ async function applyRoute() {
       const current = selected?.id === value && selected.type === type;
       const currentEpisode = videos[currentEpisodeIndex()];
       if (current && type === 'series' && videos.length) {
-        if (!want || currentEpisode?.season !== want.season || currentEpisode?.episode !== want.episode) {
+        const wantScope = want?.scope || 'episode';
+        const sameScope = seriesScope === wantScope && (
+          wantScope === 'series' ||
+          (wantScope === 'season' && Number($('season').value) === want.season) ||
+          (wantScope === 'episode' && want && currentEpisode?.season === want.season && currentEpisode?.episode === want.episode)
+        );
+        if (!sameScope) {
           job = selectLinkedEpisode(want);
         }
       } else if (!current || type === 'series') {
@@ -1043,6 +3003,214 @@ async function applyRoute() {
     }
   } finally { routing = false; }
   await job;
+}
+const selectTriggers = new Map();
+let activePickerSelect = null;
+
+function syncSelectTrigger(select) {
+  const trigger = selectTriggers.get(select);
+  if (!trigger) return;
+  const opt = select.options?.[select.selectedIndex] || select.options?.[0];
+  const label = trigger.querySelector('.select-label');
+  if (label) label.textContent = opt ? opt.textContent : 'Select…';
+  trigger.disabled = !!select.disabled;
+}
+
+function syncAllSelectTriggers() {
+  for (const select of selectTriggers.keys()) syncSelectTrigger(select);
+}
+
+function renderPickerOptions(filterText = '') {
+  const list = $('pickerOptions');
+  list.replaceChildren();
+  if (!activePickerSelect) return;
+  const needle = filterText.trim().toLowerCase();
+  const currentVal = activePickerSelect.value;
+  let shown = 0;
+  for (const opt of Array.from(activePickerSelect.options || [])) {
+    const label = opt.textContent || opt.value;
+    if (needle && !label.toLowerCase().includes(needle)) continue;
+    shown++;
+    const btn = el('button', undefined, 'picker-option');
+    btn.type = 'button';
+    btn.setAttribute('role', 'option');
+    const selectedOpt = opt.value === currentVal;
+    btn.setAttribute('aria-selected', String(selectedOpt));
+    btn.append(el('span', label), el('span', '✓', 'picker-check'));
+    btn.onclick = () => {
+      const target = activePickerSelect;
+      const changed = target.value !== opt.value;
+      target.value = opt.value;
+      syncSelectTrigger(target);
+      closePickerDialog();
+      if (changed) {
+        if (typeof target.onchange === 'function') target.onchange();
+        else target.dispatchEvent?.(new Event('change', {bubbles:true}));
+      }
+    };
+    list.append(btn);
+  }
+  if (!shown) {
+    list.append(el('p', 'No matching options.', 'sub'));
+  }
+}
+
+function openPickerDialog(select, trigger) {
+  activePickerSelect = select;
+  const titleText = select.getAttribute('aria-label') ||
+    select.closest?.('label')?.childNodes?.[0]?.textContent?.trim() ||
+    'Choose an option';
+  $('pickerTitle').textContent = titleText;
+  const count = select.options?.length || 0;
+  $('pickerSearch').hidden = count <= 10;
+  $('pickerSearch').value = '';
+  renderPickerOptions('');
+  trigger.setAttribute('aria-expanded', 'true');
+  $('pickerDialog').showModal();
+  const activeBtn = $('pickerOptions').querySelector?.('[aria-selected="true"]');
+  if (activeBtn) {
+    activeBtn.scrollIntoView?.({block:'nearest'});
+    activeBtn.focus({preventScroll:true});
+  }
+}
+
+function closePickerDialog() {
+  const prev = activePickerSelect;
+  if ($('pickerDialog').open) $('pickerDialog').close();
+  activePickerSelect = null;
+  if (prev) {
+    const trigger = selectTriggers.get(prev);
+    if (trigger) {
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.focus({preventScroll:true});
+    }
+  }
+}
+
+$('pickerClose').onclick = closePickerDialog;
+$('pickerSearch').addEventListener?.('input', () => renderPickerOptions($('pickerSearch').value));
+$('pickerDialog').addEventListener?.('click', event => {
+  if (event.target === $('pickerDialog')) closePickerDialog();
+});
+$('pickerDialog').addEventListener?.('cancel', event => {
+  event.preventDefault();
+  closePickerDialog();
+});
+
+function enhanceSelects() {
+  if (typeof document.querySelectorAll !== 'function') return;
+  for (const select of document.querySelectorAll('select')) {
+    if (selectTriggers.has(select)) continue;
+    const trigger = el('button', undefined, 'select-trigger' + (select.id === 'theme' ? ' select-pill' : ''));
+    trigger.type = 'button';
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+    if (select.getAttribute('aria-label')) {
+      trigger.setAttribute('aria-label', select.getAttribute('aria-label'));
+    }
+    trigger.append(el('span', '', 'select-label'));
+    trigger.onclick = () => openPickerDialog(select, trigger);
+    select.classList.add('native-select-hidden');
+    select.tabIndex = -1;
+    select.setAttribute('aria-hidden', 'true');
+    select.insertAdjacentElement('afterend', trigger);
+    selectTriggers.set(select, trigger);
+    syncSelectTrigger(select);
+    if (typeof MutationObserver === 'function') {
+      new MutationObserver(() => syncSelectTrigger(select)).observe(select, {childList:true, subtree:true});
+    }
+    select.addEventListener('change', () => syncSelectTrigger(select));
+    const hostLabel = select.closest?.('label');
+    if (hostLabel) {
+      hostLabel.addEventListener('click', event => {
+        if (event.target === trigger || trigger.contains(event.target)) return;
+        event.preventDefault();
+        openPickerDialog(select, trigger);
+      });
+    }
+  }
+  const origDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+  if (origDesc?.set) {
+    for (const select of selectTriggers.keys()) {
+      Object.defineProperty(select, 'value', {
+        configurable: true,
+        get() { return origDesc.get.call(this); },
+        set(v) { origDesc.set.call(this, v); syncSelectTrigger(this); },
+      });
+    }
+  }
+}
+function enableSheetSwipe(dialog, onClose) {
+  if (!dialog?.addEventListener) return;
+  let startY = 0, startAt = 0, deltaY = 0, dragging = false, scroller = null;
+  const resetStyle = () => { dialog.style.transform = ''; dialog.style.transition = ''; };
+  const findScroller = node => {
+    while (node && node !== dialog) {
+      if (node.scrollHeight > node.clientHeight + 1) return node;
+      node = node.parentElement;
+    }
+    return dialog;
+  };
+  dialog.addEventListener('touchstart', event => {
+    if (event.touches.length !== 1 || !matchMedia('(max-width: 690px)').matches) return;
+    scroller = findScroller(event.target);
+    startY = event.touches[0].clientY;
+    startAt = Date.now();
+    deltaY = 0;
+    dragging = false;
+  }, {passive: true});
+  dialog.addEventListener('touchmove', event => {
+    if (!scroller || event.touches.length !== 1) return;
+    const dy = event.touches[0].clientY - startY;
+    if (!dragging) {
+      if (dy > 8 && scroller.scrollTop <= 0 && dialog.scrollTop <= 0) {
+        dragging = true;
+        dialog.style.transition = 'none';
+      } else {
+        return;
+      }
+    }
+    if (dragging) {
+      deltaY = Math.max(0, dy);
+      if (event.cancelable) event.preventDefault();
+      dialog.style.transform = 'translateY(' + deltaY + 'px)';
+    }
+  }, {passive: false});
+  const finish = () => {
+    if (!dragging) { scroller = null; return; }
+    dragging = false;
+    scroller = null;
+    const velocity = deltaY / Math.max(1, Date.now() - startAt);
+    dialog.style.transition = 'transform .18s ease-out';
+    if (deltaY > 85 || (deltaY > 35 && velocity > 0.45)) {
+      dialog.style.transform = 'translateY(100%)';
+      setTimeout(() => { resetStyle(); onClose(); }, 175);
+    } else {
+      dialog.style.transform = 'translateY(0)';
+      setTimeout(resetStyle, 190);
+    }
+  };
+  dialog.addEventListener('touchend', finish, {passive: true});
+  dialog.addEventListener('touchcancel', finish, {passive: true});
+}
+$('filterDialog').addEventListener?.('click', event => {
+  if (event.target === $('filterDialog')) $('filterDialog').close();
+});
+enableSheetSwipe($('filterDialog'), () => $('filterDialog').close());
+enableSheetSwipe($('pickerDialog'), closePickerDialog);
+enhanceSelects();
+function syncOnlineStatus() {
+  if (typeof navigator !== 'undefined' && 'onLine' in navigator) {
+    $('offlineBanner').hidden = navigator.onLine !== false;
+  }
+}
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('online', syncOnlineStatus);
+  window.addEventListener('offline', syncOnlineStatus);
+  syncOnlineStatus();
+}
+if (typeof navigator !== 'undefined' && navigator.serviceWorker && hasNav && /^https?:$/.test(location.protocol)) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 if (hasNav) { window.addEventListener('popstate', applyRoute); applyRoute(); }
 </script>
