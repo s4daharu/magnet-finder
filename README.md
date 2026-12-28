@@ -29,11 +29,11 @@ Run the synthetic regression tests with `node --test tests/smoke.cjs` (Node.js 1
 - **Title info**: IMDb rating, runtime, genres, synopsis, a trailer link and backdrop art. Releases load independently, so a failed synopsis request never blocks them.
 - **Your list**: Press `+` on any release (or `a` on the keyboard) to collect up to 100 releases across episodes and titles, then **Copy all** puts one magnet per line on the clipboard.
 - **Latest aired** jumps to the newest released episode of a show.
-- Search results put exact name matches first and mix movies with TV shows.
+- Title search puts exact name matches first and mixes movies with TV shows.
 
 ## Filters, Provider Options & Caching
 - **Quality chips** show live counts for the current scope and filters; tap one to narrow, tap again to clear.
-- **Release name or tag** requires every word, supports `"quoted phrases"`, and excludes with a minus: `hevc atmos -hdr`.
+- **Search these releases** filters the list as you type (`/` focuses it on desktop). It requires every word, supports `"quoted phrases"`, and excludes with a minus: `hevc atmos -hdr`.
 - **Filters & options** supports quality, structured **Language** filtering (`Multi`, `English`, `Hindi`, `Tamil`, `Telugu`, `Spanish`, `French`, `German`, `Italian`, `Japanese`, `Korean`), exclusive size limits (GB), minimum seeders, and free-text release matching.
 - **Provider & magnet options** (inside the filter sheet) lets you exclude CAM/Screener releases at Torrentio's source, set a Torrentio priority language, and optionally append fallback public trackers to magnet links.
 - **Filters → Save as my default** stores filters and sort on this device so every new title opens with them.

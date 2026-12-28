@@ -674,7 +674,8 @@ h2{font-size:1.15rem;letter-spacing:-.02em}
   border-radius:var(--radius-md);
   font-size:.86rem;
 }
-.toolbar .status{grid-column:1/-1;grid-row:2;margin:0;font-size:.82rem}
+#resultSearch{grid-column:1/-1;grid-row:1;width:100%;min-height:40px;padding:6px 12px;background:var(--bg)}
+.toolbar .status{grid-column:1/-1;grid-row:3;margin:0;font-size:.82rem}
 .toolbar label{display:flex;align-items:center;gap:6px;min-width:0}
 .toolbar label>span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .toolbar select{width:100%;min-height:38px;padding:6px 34px 6px 12px;font-size:.84rem;border-radius:11px}
@@ -1328,6 +1329,7 @@ footer details p{max-width:60ch;margin:4px 0 10px}
       </div>
       <div id="resultsTools" hidden>
         <div id="releaseToolbar" class="toolbar">
+          <input id="resultSearch" type="search" maxlength="100" placeholder="Search these releases" aria-label="Search these releases" title="Every word must match; put - before a word to exclude it" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
           <p id="torrentStatus" class="status" role="status"></p>
           <label><span>Sort</span>
             <select id="sort" aria-label="Sort releases">
@@ -1467,7 +1469,7 @@ footer details p{max-width:60ch;margin:4px 0 10px}
       <summary>About &amp; privacy</summary>
       <p>Searches go to Cinemeta and title IDs to <a href="https://torrentio.strem.fun/configure" target="_blank" rel="noopener noreferrer">Torrentio</a>. Poster images come from external hosts. The home page also asks Cinemeta for its popular titles. Saved and recently opened titles, recent searches, your list, appearance, filter defaults, and provider preferences stay on this device. A shared search link includes the search text.</p>
       <p>Size, seed counts, pack scopes, and audio/language tags are parsed from provider text and are not verified media metadata. Use only for material you have permission to access and share.</p>
-      <p>Keyboard shortcuts on desktop: <code>/</code> focuses search; on a title page, <code>j</code>/<code>k</code> move across releases, <code>c</code> copies the focused magnet, <code>a</code> adds it to your list, <code>f</code> opens filters, and <code>[</code>/<code>]</code> step episodes.</p>
+      <p>Keyboard shortcuts on desktop: <code>/</code> focuses search, or the release search on a title page, where <code>j</code>/<code>k</code> move across releases, <code>c</code> copies the focused magnet, <code>a</code> adds it to your list, <code>f</code> opens filters, and <code>[</code>/<code>]</code> step episodes.</p>
     </details>
   </footer>
 </main>
@@ -1886,7 +1888,10 @@ document.addEventListener?.('keydown',event => {
     return;
   }
   if ($('detail').hidden) return;
-  if (event.key === 'f' && target?.tagName !== 'BUTTON') {
+  if (event.key === '/' && !$('resultsTools').hidden) {
+    event.preventDefault();
+    $('resultSearch').focus();
+  } else if (event.key === 'f' && target?.tagName !== 'BUTTON') {
     event.preventDefault();
     $('openFilters').onclick();
   } else if (event.key === '[' && !$('previousEpisode').disabled && !$('episodeActions').hidden) {
@@ -3124,8 +3129,11 @@ function renderFilters() {
   $('dockFilters').textContent = labelText;
   $('dockSort').textContent = $('sort').value === 'best' ? 'Sort: Best' : 'Best match';
   $('resetFilters').hidden = !entries.length && $('sort').value === 'provider';
-  chips.hidden = !entries.length;
-  for (const [field, label] of entries) {
+  // The search box shows its own text, so it needs no chip. Leave it alone while typing.
+  if (document.activeElement !== $('resultSearch')) $('resultSearch').value = filters.text;
+  const chipEntries = entries.filter(([field]) => field !== 'text');
+  chips.hidden = !chipEntries.length;
+  for (const [field, label] of chipEntries) {
     const button = el('button', label + ' ×', 'chip');
     button.type = 'button';
     button.setAttribute('aria-label', 'Remove filter: ' + label);
@@ -3181,7 +3189,7 @@ function renderReleases() {
   $('deepScanPacks').textContent = !filteredReleases.length
     ? 'Scan more episodes for ' + (scope === 'season' ? 'season packs' : 'series packs')
     : 'Scan more episodes for additional packs';
-  if (!filteredReleases.length && releases.length && scope !== 'episode') {
+  if (!filteredReleases.length && scope !== 'episode' && releases.length && !releases.some(r => r.packScope === scope)) {
     status('torrentStatus', scope === 'season'
       ? 'No season packs found on Episode 1. Try scanning more episodes, Full series, or Episode.'
       : 'No complete series packs found on Episode 1. Try scanning more episodes or Season pack.');
@@ -3341,6 +3349,13 @@ for (const [id, {sort, ...state}] of Object.entries(presets)) {
   };
 }
 $('sort').onchange = renderReleases;
+$('resultSearch').addEventListener('input', () => {
+  filters = {...filters, text:$('resultSearch').value.trim()};
+  renderReleases();
+});
+$('resultSearch').addEventListener('keydown', event => {
+  if (event.key === 'Enter') { event.preventDefault(); $('resultSearch').blur(); }
+});
 $('showMore').onclick = () => showNextPage(true);
 
 async function openTitle(type, id, want) {

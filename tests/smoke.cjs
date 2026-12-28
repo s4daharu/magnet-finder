@@ -650,3 +650,22 @@ test('latest aired skips specials and unreleased episodes', async () => {
   const latest = app.latestAired();
   assert.deepEqual([latest.season, latest.episode], [1,2]);
 });
+
+test('the release search box filters live, keeps other filters and clears on a new title', async () => {
+  const {app, get} = fixture(async () => response({streams:[
+    {infoHash:'1'.repeat(40),title:'Film 1080p HEVC'}, {infoHash:'2'.repeat(40),title:'Film 1080p AVC'}, {infoHash:'3'.repeat(40),title:'Film 720p HEVC'}]}));
+  await app.selectMedia(item);
+  const type = text => { get('resultSearch').value = text; get('resultSearch').handlers.input(); };
+  type('hevc ');
+  assert.equal(get('torrentResults').children.length, 2);
+  get('qualityFacets').children[0].onclick();
+  assert.equal(get('torrentResults').children.length, 1);
+  type('nothing-like-this');
+  assert.match(get('torrentStatus').textContent, /No matching releases/);
+  type('');
+  assert.equal(get('torrentResults').children.length, 2);
+  type('avc');
+  await app.selectMedia({...item, id:'tt7654321'});
+  assert.equal(get('resultSearch').value, '');
+  assert.equal(get('torrentResults').children.length, 3);
+});
