@@ -16,7 +16,7 @@ Run the synthetic regression tests with `node --test tests/smoke.cjs` (Node.js 1
 
 ## Layout & UX
 - **Mobile-first**: Single-column workspace with a compact sticky title bar on scroll, title-first scannable release cards, a thumb-zone floating bottom dock (`Filters`, quick sort toggle, `↑ Top`), bottom-sheet filter dialog, clipboard **Paste** shortcut, skeleton loaders, and non-shifting toast notifications.
-- **Desktop (`900px+`)**: Poster grid on search and a sticky two-column title workspace with horizontal **Season pills**, a scrollable **Episode list** showing air dates and upcoming markers, a **Compact / Cards** density toggle, and keyboard shortcuts (`/` search, `j`/`k` navigate releases, `c` copy magnet, `f` filters, `[`/`]` step episodes).
+- **Desktop (`900px+`)**: Poster grid on search and a sticky two-column title workspace with horizontal **Season pills**, a scrollable **Episode list** showing air dates and upcoming markers, a **Compact / Cards** density toggle, and keyboard shortcuts (`/` search, `j`/`k` navigate releases, `c` copy magnet, `a` add to list, `f` filters, `[`/`]` step episodes).
 - Seed counts carry a colour dot (20+ green, 3+ amber, under 3 red).
 
 ## TV Season Packs, Full Series & Deep Links
@@ -24,7 +24,16 @@ Run the synthetic regression tests with `node --test tests/smoke.cjs` (Node.js 1
 - Shareable deep links work for searches, movies, episodes, season packs, and complete series (`#/s/all/dune`, `#/t/series/tt0903747/1/2`, `#/t/series/tt0903747/season/1`, `#/t/series/tt0903747/complete`), with a one-tap **Share** button on every title page.
 - **Best match** ranks releases by quality, seeders, source/codec/audio tags (`BluRay`, `WEB-DL`, `REMUX`, `HEVC`, `AV1`, `HDR`, `DV`, `Atmos`, `TrueHD`, `DTS-HD`, `DDP5.1`) and size (without penalizing large season/series packs), and buries `CAM/TS` rips.
 
+## Home, Title Info & Your List
+- **Home shelves**: Recently opened titles (reopening a show returns to the last episode or pack scope), saved titles with posters, and Cinemeta's popular movies and TV shows.
+- **Title info**: IMDb rating, runtime, genres, synopsis, a trailer link and backdrop art. Releases load independently, so a failed synopsis request never blocks them.
+- **Your list**: Press `+` on any release (or `a` on the keyboard) to collect up to 100 releases across episodes and titles, then **Copy all** puts one magnet per line on the clipboard.
+- **Latest aired** jumps to the newest released episode of a show.
+- Search results put exact name matches first and mix movies with TV shows.
+
 ## Filters, Provider Options & Caching
+- **Quality chips** show live counts for the current scope and filters; tap one to narrow, tap again to clear.
+- **Release name or tag** requires every word, supports `"quoted phrases"`, and excludes with a minus: `hevc atmos -hdr`.
 - **Filters & options** supports quality, structured **Language** filtering (`Multi`, `English`, `Hindi`, `Tamil`, `Telugu`, `Spanish`, `French`, `German`, `Italian`, `Japanese`, `Korean`), exclusive size limits (GB), minimum seeders, and free-text release matching.
 - **Provider & magnet options** (inside the filter sheet) lets you exclude CAM/Screener releases at Torrentio's source, set a Torrentio priority language, and optionally append fallback public trackers to magnet links.
 - **Filters → Save as my default** stores filters and sort on this device so every new title opens with them.
@@ -43,4 +52,4 @@ Run the synthetic regression tests with `node --test tests/smoke.cjs` (Node.js 1
 - Third-party APIs may change, rate-limit, or reject cross-origin requests. This app deliberately has no public CORS proxy.
 - Quality, size, seeders, pack scopes, and audio/language tags are parsed from provider text, and may be missing or stale.
 - Deduplication uses the torrent info hash; only v1-compatible 40-character hexadecimal hashes are accepted.
-- Search requests go directly from the browser to Cinemeta, and selected title/episode IDs go to Torrentio. Poster images go to external image hosts without a referrer. No analytics or automatic search history is included.
+- Search requests go directly from the browser to Cinemeta, and selected title/episode IDs go to Torrentio. Poster images go to external image hosts without a referrer. The home page also requests popular titles from Cinemeta. Recent searches, recently opened titles and your list are kept only in this browser and can be cleared. No analytics are included.

@@ -9,7 +9,17 @@ const {runInNewContext} = require('node:vm');
 const html = readFileSync(join(__dirname, '..', 'index.html'), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
-function fixture(fetch, initialStorage = {}, navigate = false) {
+// Home shelves and movie synopses are optional extras: answered here unless a test opts in.
+function fixture(providerFetch, initialStorage = {}, navigate = false, extras = null) {
+  let streamsRequested = false;
+  const fetch = async (url, opts) => {
+    const path = new URL(url).pathname;
+    if (path.startsWith('/stream/')) streamsRequested = true;
+    const optional = path.endsWith('/top.json') || (streamsRequested && path.startsWith('/meta/movie/'));
+    if (!optional) return providerFetch(url, opts);
+    if (extras) return extras(path);
+    return {ok:true, status:200, json:async () => ({metas:[]})};
+  };
   const storage = new Map(Object.entries(initialStorage));
   const nodes = new Map();
   const makeNode = tag => ({
@@ -27,7 +37,7 @@ function fixture(fetch, initialStorage = {}, navigate = false) {
   const location = new URL('https://example.invalid/');
   const history = {state:null, pushState(state, _, url) {this.state=state; location.href=new URL(url,location);},
     replaceState(state, _, url) {this.pushState(state, _, url);}};
-  const app = runInNewContext(script + '\n({applyRoute, searchMedia, readMedia, readEpisodes, parseStreams, providerArray, filterReleases, episodeIndex, normalizeQuery, normalizeSaved, defaultFilters, selectMedia, loadStreams, parseRelease, readSaved, normalizePrefs, parseRoute, torrentioBaseUrl, buildMagnet, normalizeProviderOpts, responseCache, sanitizeHandoffUrl, resolveHandoffUrl, markGrabbed, isHashGrabbed, isStreamGrabbed, normalizeRecent})', {
+  const app = runInNewContext(script + '\n({applyRoute, searchMedia, readMedia, readEpisodes, parseStreams, providerArray, filterReleases, episodeIndex, normalizeQuery, normalizeSaved, defaultFilters, selectMedia, loadStreams, parseRelease, readSaved, normalizePrefs, parseRoute, torrentioBaseUrl, buildMagnet, normalizeProviderOpts, responseCache, sanitizeHandoffUrl, resolveHandoffUrl, markGrabbed, isHashGrabbed, isStreamGrabbed, normalizeRecent, rankMedia, normalizeRecentTitles, normalizeList, readInfo, toggleList, latestAired})', {
     document: {getElementById: get, createElement: makeNode, documentElement:{dataset:{}}},
     localStorage:{getItem:k=>storage.get(k) ?? null,setItem:(k,v)=>storage.set(k,v)},
     matchMedia:()=>({matches:true}), fetch, setTimeout, clearTimeout, AbortController, URL, URLSearchParams,
@@ -552,4 +562,91 @@ test('recent searches deduplicate case-insensitively and cap at 8 entries', () =
   const out = app.normalizeRecent(rows);
   assert.equal(out.length, 8);
   assert.equal(out[0].q, 'Dune');
+});
+
+test('release text filter ANDs words, keeps quoted phrases and excludes with a minus', () => {
+  const {app} = fixture();
+  const rows = ['Film HEVC Atmos','Film HEVC HDR','Film WEB DL','Film DL WEB'].map(raw => ({raw, quality:'1080p'}));
+  const match = text => plain(app.filterReleases(rows, {...app.defaultFilters(), text}, 'provider')).map(r => r.raw);
+  assert.deepEqual(match('atmos hevc'), ['Film HEVC Atmos']);
+  assert.deepEqual(match('HEVC -hdr'), ['Film HEVC Atmos']);
+  assert.deepEqual(match('"web dl"'), ['Film WEB DL']);
+  assert.equal(match(' - ').length, 4);
+});
+
+test('search ranking puts exact names first and alternates movies with shows', () => {
+  const {app} = fixture();
+  const row = (type, name) => ({id:'tt1', type, name});
+  const ranked = app.rankMedia([row('movie','The Dark One'), row('movie','Dark Matter'), row('series','Darkest'), row('series','DARK!')], 'dark');
+  assert.deepEqual(plain(ranked).map(r => r.name), ['DARK!','Dark Matter','The Dark One','Darkest']);
+});
+
+test('recently opened titles validate, deduplicate, cap and remember the last episode', async () => {
+  const {app, get, storage} = fixture(async url => response(url.includes('/meta/')
+    ? {meta:{videos:[{season:1,episode:1},{season:1,episode:2}]}} : {streams:[]}));
+  assert.deepEqual(plain(app.normalizeRecentTitles([
+    {...item, want:{season:1,episode:1}}, item, {id:'bad',type:'movie'}, {...item,type:'series',want:{season:-1,episode:2}},
+  ])).map(r => [r.type, r.want]), [['movie',null],['series',null]]);
+  assert.equal(app.normalizeRecentTitles(Array.from({length:30},(_,i)=>({id:'tt'+(i+1),type:'movie'}))).length, 12);
+  await app.selectMedia({...item, type:'series'});
+  await get('nextEpisode').onclick();
+  const stored = JSON.parse(storage.get('magnet-finder.titles.v1'));
+  assert.equal(stored.length, 1);
+  assert.deepEqual(stored[0].want, {season:1,episode:2});
+});
+
+test('grab list accepts only magnets matching their hash, and toggles and persists', async () => {
+  const hash = 'ab'.repeat(20);
+  const {app, get, storage} = fixture(async () => response({streams:[{infoHash:hash,title:'Fixture'}]}));
+  const good = {hash, name:'Fixture', magnet:'magnet:?xt=urn:btih:' + hash + '&dn=x'};
+  assert.equal(app.normalizeList([good, good]).length, 1);
+  assert.equal(app.normalizeList([{...good, magnet:'https://example.invalid/'}, {...good, magnet:good.magnet + '\nx'},
+    {...good, hash:'cd'.repeat(20)}]).length, 0);
+  await app.selectMedia(item);
+  const release = app.parseRelease({infoHash:hash,title:'Fixture'});
+  app.toggleList(release);
+  assert.equal(JSON.parse(storage.get('magnet-finder.list.v1'))[0].stream, 'tt1234567');
+  assert.equal(get('openList').hidden, false);
+  app.toggleList(release);
+  assert.equal(get('openList').hidden, true);
+});
+
+test('title info keeps only well-formed ratings and trailer IDs', () => {
+  const {app} = fixture();
+  const info = app.readInfo({imdbRating:'8.0', trailers:[{source:'"><script>'},{source:'w0HgHet0sxg'}], genres:['A',{},'B'], description:' Plot '});
+  assert.deepEqual([info.rating, info.trailer, plain(info.genres), info.plot], ['8.0','w0HgHet0sxg',['A','B'],'Plot']);
+  assert.equal(app.readInfo({imdbRating:'99'}).rating, '');
+  assert.equal(app.readInfo(null), null);
+});
+
+test('a failed synopsis request leaves releases untouched', async () => {
+  const {app, get} = fixture(async () => response({streams:[{infoHash:'ab'.repeat(20),title:'Fixture'}]}), {}, false,
+    async () => { throw new TypeError('offline'); });
+  await app.selectMedia(item);
+  assert.equal(get('torrentResults').children.length, 1);
+  assert.equal(get('lookupStatus').textContent, '');
+  assert.equal(get('titleInfo').hidden, true);
+});
+
+test('home shelves appear on the landing route only and stay hidden on failure', async () => {
+  const {app, get, location} = fixture(async () => response({metas:[item]}), {}, true,
+    async path => path.includes('/movie/') ? response({metas:[item]}) : {ok:false, status:503});
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.equal(get('popularSection').hidden, false);
+  assert.equal(get('popularMovies').hidden, false);
+  assert.equal(get('popularSeries').hidden, true);
+  await app.searchMedia('fixture', 'movie');
+  assert.equal(get('popularSection').hidden, true);
+  location.hash = '';
+  await app.applyRoute();
+  assert.equal(get('popularSection').hidden, false);
+});
+
+test('latest aired skips specials and unreleased episodes', async () => {
+  const {app} = fixture(async url => response(url.includes('/meta/') ? {meta:{videos:[
+    {season:0,episode:1,released:'2024-01-01'}, {season:1,episode:1,released:'2020-01-01'},
+    {season:1,episode:2,released:'2020-01-08'}, {season:2,episode:1,released:'2999-01-01'}]}} : {streams:[]}));
+  await app.selectMedia({...item, type:'series'});
+  const latest = app.latestAired();
+  assert.deepEqual([latest.season, latest.episode], [1,2]);
 });
